@@ -323,13 +323,14 @@ function btStack(el, o) {
   const g = svg.append('g').attr('shape-rendering', thin ? 'crispEdges' : null);
   for (const d of dates) {
     const seen = parts.map(({t, c}) => ({t, c, v: o.value(d, t) || 0})).filter((p) => p.v > 0);
+    const tall = over.includes(d), w = tall ? Math.max(2, bw) : bw;
     let base = 0;
     seen.forEach((p, i) => {
       // The gap comes off the top of the segment below it, so the stack ends exactly at its total.
       const last = i === seen.length - 1, y0 = Math.max(top, y(base)), y1 = Math.max(top, y(base + p.v)) + (last ? 0 : gap);
-      const h = Math.max(1, y0 - y1), at = last ? y1 : y0 - h, bx = x(d) + (x.bandwidth() - bw) / 2;
-      if (last && !thin) g.append('path').attr('d', btRoundTop(bx, at, bw, h, 4)).style('fill', btColor(p.c));
-      else g.append('rect').attr('x', bx).attr('y', at).attr('width', bw).attr('height', h).style('fill', btColor(p.c));
+      const h = Math.max(1, y0 - y1), at = last ? y1 : y0 - h, bx = x(d) + (x.bandwidth() - w) / 2;
+      if (last && !thin) g.append('path').attr('d', btRoundTop(bx, at, w, h, 4)).style('fill', btColor(p.c));
+      else g.append('rect').attr('x', bx).attr('y', at).attr('width', w).attr('height', h).style('fill', btColor(p.c));
       base += p.v;
     });
   }
