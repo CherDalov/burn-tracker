@@ -291,32 +291,17 @@ function btRoundTop(x, y, w, h, r) {
   return `M${x},${y + h}V${y + k}Q${x},${y} ${x + k},${y}H${x + w - k}Q${x + w},${y} ${x + w},${y + k}V${y + h}Z`;
 }
 
-// LibertySwap's buying per day, stacked: PCOCK at the bottom, then DEX, then LEND. One chart shows each
-// day's split (share), the other its dollars (usd); the same margins line their days up.
-const BT_DAYS = {
-  usd: {field: 'libertyBuyUsd', ticks: 4, tick: (v) => (v >= 1e4 ? '$' + v / 1e3 + 'K' : '$' + v.toLocaleString('en-US'))},
-  share: {field: 'libertyShare', ticks: [0, 25, 50, 75, 100], tick: (v) => v + '%'},
-};
-function btLibertyDays(el, kind) {
-  const s = dash.data('daily');
-  el.replaceChildren();
-  if (s.status === 'error') { el.textContent = 'Could not load.'; el.className = 'bt-mini-chart bt-tall bt-err'; return; }
-  if (s.status !== 'ok') { el.textContent = '—'; return; }
-  el.className = 'bt-mini-chart bt-tall';
-  const {field, ticks, tick} = BT_DAYS[kind];
-  const dates = [...new Set(s.data.map((r) => r.date))].sort();
-  const byDay = new Map(dates.map((d) => [d, {}]));
-  for (const r of s.data) if (BT_LIBERTY.some((o) => o.t === r.token)) byDay.get(r.date)[r.token] = r;
-  const cell = (d, t) => byDay.get(d)[t] || {};
-  const spent = (d) => d3.sum(BT_LIBERTY, ({t}) => cell(d, t).libertyBuyUsd || 0);
-  const wasRead = (d) => BT_LIBERTY.some(({t}) => cell(d, t).libertyBuyUsd != null);
-  const max = d3.max(dates, spent) || 0;
-  if (!max) { el.textContent = dates.some(wasRead) ? 'Nothing bought in these 30 days.' : 'No data yet.'; return; }
+// Daily bars stacked by token, for a month or for years. `usd` shows dollars, `share` each day's split of
+// 100%; the same margins line the days of both up. o: {dates, parts: [{t, c}], value(date, token), max, kind,
+// lines(date) -> the tooltip's lines, each a list of nodes and texts, over: the days taller than max}.
+function btStack(el, o) {
+  const {dates, parts, kind, over = []} = o;
   const W = Math.max(240, el.clientWidth), H = 220, bottom = 24, top = 8;
   const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.label);
-  const y = d3.scaleLinear().domain([0, kind === 'share' ? 100 : max]).range([H - bottom, top]);
+  const y = d3.scaleLinear().domain([0, kind === 'share' ? 100 : o.max]).range([H - bottom, top]);
   if (kind === 'usd') y.nice(4);
-  const marks = Array.isArray(ticks) ? ticks : y.ticks(ticks);
+  const marks = kind === 'share' ? [0, 25, 50, 75, 100] : y.ticks(4);
+  const tick = kind === 'share' ? (v) => v + '%' : (v) => (v >= 1e4 ? '$' + v / 1e3 + 'K' : '$' + v.toLocaleString('en-US'));
   const yAxis = svg.append('g').attr('class', 'bt-axis').call(d3.axisLeft(y).tickValues(marks).tickFormat(tick).tickSize(0));
   yAxis.select('.domain').remove();
   let left = 40;
@@ -325,54 +310,141 @@ function btLibertyDays(el, kind) {
   yAxis.attr('transform', `translate(${left},0)`);
   svg.append('g').attr('class', 'bt-grid').selectAll('line').data(marks).join('line')
     .attr('x1', left).attr('x2', W).attr('y1', (v) => y(v)).attr('y2', (v) => y(v));
-  const x = d3.scaleBand().domain(dates).range([left + 2, W]).padding(0.2);
-  const step = Math.max(1, Math.ceil(dates.length / Math.max(2, Math.floor((W - left) / 70))));
+  const thin = (W - left) / dates.length < 6;  // too many days for gaps and round tops
+  const x = d3.scaleBand().domain(dates).range([left + 2, W]).padding(thin ? 0 : 0.2);
+  const room = Math.max(2, Math.floor((W - left) / 70));
+  const step = Math.max(1, Math.ceil(dates.length / room));
+  const firsts = dates.filter((d) => d.endsWith('-01')), every = Math.max(1, Math.ceil(firsts.length / room));
+  const days = dates.length <= 120 ? dates.filter((d, i) => i % step === 0) : firsts.filter((d, i) => i % every === 0);
+  const name = dates.length <= 120 ? btFmt.day : (d) => d3.utcFormat('%b %Y')(new Date(d + 'T00:00:00Z'));
   svg.append('g').attr('class', 'bt-axis').attr('transform', `translate(0,${H - bottom})`)
-    .call(d3.axisBottom(x).tickValues(dates.filter((d, i) => i % step === 0)).tickFormat(btFmt.day).tickSize(4));
-  const bw = Math.min(24, x.bandwidth()), gap = 2;
-  const g = svg.append('g');
+    .call(d3.axisBottom(x).tickValues(days).tickFormat(name).tickSize(4));
+  const bw = thin ? Math.max(1, x.bandwidth()) : Math.min(24, x.bandwidth()), gap = thin ? 0 : 2;
+  const g = svg.append('g').attr('shape-rendering', thin ? 'crispEdges' : null);
   for (const d of dates) {
-    const parts = BT_LIBERTY.map(({t, c}) => ({t, c, v: cell(d, t)[field] || 0})).filter((p) => p.v > 0);
+    const seen = parts.map(({t, c}) => ({t, c, v: o.value(d, t) || 0})).filter((p) => p.v > 0);
     let base = 0;
-    parts.forEach((p, i) => {
+    seen.forEach((p, i) => {
       // The gap comes off the top of the segment below it, so the stack ends exactly at its total.
-      const last = i === parts.length - 1, y0 = y(base), y1 = y(base + p.v) + (last ? 0 : gap);
+      const last = i === seen.length - 1, y0 = Math.max(top, y(base)), y1 = Math.max(top, y(base + p.v)) + (last ? 0 : gap);
       const h = Math.max(1, y0 - y1), at = last ? y1 : y0 - h, bx = x(d) + (x.bandwidth() - bw) / 2;
-      if (last) g.append('path').attr('d', btRoundTop(bx, at, bw, h, 4)).style('fill', btColor(p.c));
+      if (last && !thin) g.append('path').attr('d', btRoundTop(bx, at, bw, h, 4)).style('fill', btColor(p.c));
       else g.append('rect').attr('x', bx).attr('y', at).attr('width', bw).attr('height', h).style('fill', btColor(p.c));
       base += p.v;
     });
   }
-  const hover = svg.append('rect').attr('y', top).attr('height', H - bottom - top).attr('width', x.step()).style('fill', 'var(--cds-chart-grid)').style('opacity', 0);
+  // A day taller than the scale runs to the top edge and gets a white tip there.
+  for (const d of over) g.append('rect').attr('x', x(d) + (x.bandwidth() - Math.max(2, bw)) / 2).attr('y', top - 4).attr('width', Math.max(2, bw)).attr('height', 4).style('fill', 'var(--color-fg)');
+  const off = thin ? 0 : x.step() * 0.1;
+  const hover = svg.append('rect').attr('y', top).attr('height', H - bottom - top).attr('width', Math.max(1, x.step())).style('fill', 'var(--cds-chart-grid)').style('opacity', 0);
   const tip = btTip(el);
   svg.append('rect').attr('x', left).attr('width', W - left).attr('height', H).style('fill', 'transparent')
     .on('pointermove', (ev) => {
       const [mx] = d3.pointer(ev);
-      const i = Math.max(0, Math.min(dates.length - 1, Math.floor((mx - x(dates[0]) + x.step() * 0.1) / x.step())));
+      const i = Math.max(0, Math.min(dates.length - 1, Math.floor((mx - x(dates[0]) + off) / x.step())));
       const d = dates[i];
-      hover.attr('x', x(d) - x.step() * 0.1).style('opacity', 0.5);
+      hover.attr('x', x(d) - off).style('opacity', 0.5);
       tip.replaceChildren();
-      const add = (cls, ...parts) => { const n = document.createElement('div'); if (cls) n.className = cls; n.append(...parts); tip.append(n); };
-      add('bt-tip-head', '24 h to ' + btFmt.day(d) + ', 8 AM ET');
-      if (!wasRead(d)) add('', 'Not read in full yet');
-      else if (!spent(d)) add('', 'Nothing bought');
-      else {
-        for (const {t, c} of BT_LIBERTY) {
-          const r = cell(d, t);
-          const sw = document.createElement('i'); sw.className = 'bt-sw'; sw.style.backgroundColor = btColor(c);
-          const b = document.createElement('b'); b.textContent = kind === 'share' ? btFmt.share(r.libertyShare) : btFmt.usd(r.libertyBuyUsd);
-          const more = kind === 'share' ? ` (${btFmt.usd(r.libertyBuyUsd)})` : r.libertyBuy > 0 ? ` (${btFmt.num(r.libertyBuy)})` : '';
-          add('', sw, b, ` ${t}${more}`);
-        }
-        if (kind === 'share') add('bt-tip-head', `of ${btFmt.usd(spent(d))} bought`);
-      }
+      const add = (cls, ...nodes) => { const n = document.createElement('div'); if (cls) n.className = cls; n.append(...nodes); tip.append(n); };
+      add('bt-tip-head', '24 h to ' + btFmt.day(d) + (dates.length > 120 ? ', ' + d.slice(0, 4) : '') + ', 8 AM ET');
+      o.lines(d).forEach(([cls, ...nodes]) => add(cls, ...nodes));
       tip.hidden = false;
       btPlaceTip(el, tip, mx, 90);
     })
     .on('pointerleave', () => { tip.hidden = true; hover.style('opacity', 0); });
 }
+const btSwatch = (c) => { const i = document.createElement('i'); i.className = 'bt-sw'; i.style.backgroundColor = btColor(c); return i; };
+const btBold = (text) => { const b = document.createElement('b'); b.textContent = text; return b; };
+// Empties a chart's box and says what stands in for the chart. True when its data is there.
+function btChartState(el, s, cls) {
+  el.replaceChildren();
+  el.className = cls + (s.status === 'error' ? ' bt-err' : '');
+  if (s.status === 'error') el.textContent = 'Could not load.';
+  else if (s.status !== 'ok') el.textContent = '—';
+  return s.status === 'ok';
+}
+
+// LibertySwap's buying per day: PCOCK at the bottom, then DEX, then LEND.
+function btLibertyDays(el, kind) {
+  const s = dash.data('daily');
+  if (!btChartState(el, s, 'bt-mini-chart bt-tall')) return;
+  const dates = [...new Set(s.data.map((r) => r.date))].sort();
+  const byDay = new Map(dates.map((d) => [d, {}]));
+  for (const r of s.data) if (BT_LIBERTY.some((o) => o.t === r.token)) byDay.get(r.date)[r.token] = r;
+  const cell = (d, t) => byDay.get(d)[t] || {};
+  const spent = (d) => d3.sum(BT_LIBERTY, ({t}) => cell(d, t).libertyBuyUsd || 0);
+  const wasRead = (d) => BT_LIBERTY.some(({t}) => cell(d, t).libertyBuyUsd != null);
+  const max = d3.max(dates, spent) || 0;
+  if (!max) { el.textContent = dates.some(wasRead) ? 'Nothing bought in these 30 days.' : 'No data yet.'; return; }
+  btStack(el, {
+    dates, parts: BT_LIBERTY, kind, max,
+    value: (d, t) => cell(d, t)[kind === 'share' ? 'libertyShare' : 'libertyBuyUsd'],
+    lines: (d) => {
+      if (!wasRead(d)) return [['', 'Not read in full yet']];
+      if (!spent(d)) return [['', 'Nothing bought']];
+      const out = BT_LIBERTY.map(({t, c}) => {
+        const r = cell(d, t);
+        const more = kind === 'share' ? ` (${btFmt.usd(r.libertyBuyUsd)})` : r.libertyBuy > 0 ? ` (${btFmt.num(r.libertyBuy)})` : '';
+        return ['', btSwatch(c), btBold(kind === 'share' ? btFmt.share(r.libertyShare) : btFmt.usd(r.libertyBuyUsd)), ` ${t}${more}`];
+      });
+      if (kind === 'share') out.push(['bt-tip-head', `of ${btFmt.usd(spent(d))} bought`]);
+      return out;
+    },
+  });
+}
 dash.draw('liberty-share', (el) => btLibertyDays(el, 'share'));
 dash.draw('liberty-days', (el) => btLibertyDays(el, 'usd'));
+
+// PlusX's buy-and-burn per day since it began: uP at the bottom, uPX on top.
+const BT_PLUSX = [{t: 'uP', c: 2}, {t: 'uPX', c: 3}];
+const btRange = () => dash.params().plusxDays || 'all';
+dash.draw('plusx-days', (el) => {
+  const s = dash.data('plusxDays');
+  if (!btChartState(el, s, 'bt-mini-chart bt-tall')) return;
+  const {kind, field} = el.dataset;
+  if (!s.data.length) { el.textContent = 'No data yet.'; return; }
+  const cells = new Map(s.data.map((r) => [r.date + r.token, r]));
+  const run = dash.data('run'), from = d3.min(s.data, (r) => r.date);
+  // To the newest day, so days since the last buy show as blank.
+  const to = run.status === 'ok' && run.data[0] ? run.data[0].windowEnd.slice(0, 10) : d3.max(s.data, (r) => r.date);
+  let dates = d3.utcDay.range(new Date(from + 'T00:00:00Z'), new Date(+new Date(to + 'T00:00:00Z') + 864e5)).map((t) => t.toISOString().slice(0, 10));
+  if (btRange() !== 'all') dates = dates.slice(-Number(btRange()));
+  const cell = (d, t) => cells.get(d + t) || {};
+  const total = (d) => d3.sum(BT_PLUSX, ({t}) => cell(d, t)[field] || 0);
+  const highest = d3.max(dates, total) || 0;
+  if (!highest) { el.textContent = 'Nothing in these days.'; return; }
+  // A few days dwarf the rest: the scale then stops above 98 days in 100, and the taller ones are named below.
+  const usual = 1.25 * d3.quantile(dates.map(total).filter((v) => v > 0).sort(d3.ascending), 0.98);
+  const max = kind === 'usd' && highest > 2.5 * usual ? d3.scaleLinear().domain([0, usual]).nice(4).domain()[1] : highest;
+  const over = dates.filter((d) => total(d) > max);
+  const verb = field === 'burnedUsd' ? 'burned' : 'spent';
+  btStack(el, {
+    dates, parts: BT_PLUSX, kind, max, over,
+    value: (d, t) => (kind === 'share' ? (total(d) ? (cell(d, t)[field] || 0) / total(d) * 100 : 0) : cell(d, t)[field]),
+    lines: (d) => {
+      if (!total(d)) return [['', field === 'burnedUsd' ? 'Nothing burned' : 'Nothing bought']];
+      const out = BT_PLUSX.map(({t, c}) => {
+        const r = cell(d, t), usd = r[field] || 0;
+        if (kind === 'share') return ['', btSwatch(c), btBold(btFmt.share(usd / total(d) * 100)), ` ${t} (${btFmt.usd(usd)})`];
+        const more = field === 'burnedUsd' ? (r.burned > 0 ? ` (${btFmt.num(r.burned)})` : '')
+          : r.bought > 0 ? ` (${btFmt.num(r.bought)}${r.spentPls > 0 ? ` for ${btFmt.num(r.spentPls)} PLS` : ''})` : '';
+        return ['', btSwatch(c), btBold(btFmt.usd(usd)), ` ${t}${more}`];
+      });
+      if (kind === 'share') out.push(['bt-tip-head', `of ${btFmt.usd(total(d))} ${verb}`]);
+      return out;
+    },
+  });
+  if (over.length) {
+    const note = document.createElement('div'); note.className = 'bt-over';
+    const named = [...over].sort((a, b) => total(b) - total(a)).slice(0, 6).map((d) => `${btFmt.day(d)}, ${d.slice(0, 4)} ${btFmt.usd(total(d))}`);
+    note.textContent = `Taller than the scale (white tips): ${named.join(' · ')}${over.length > 6 ? ` and ${over.length - 6} more` : ''}`;
+    el.append(note);
+  }
+});
+document.querySelectorAll('#plusx-range button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#plusx-range button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  dash.setParams({plusxDays: b.dataset.range});
+}));
 
 // PCOCK the two fee wallets hold at each 8 AM.
 dash.draw('reserve', (el) => {
@@ -422,6 +494,16 @@ dash.draw('reserve', (el) => {
       btPlaceTip(el, tip, mx, 90);
     })
     .on('pointerleave', () => { tip.hidden = true; guide.style('opacity', 0); });
+});
+
+// Which rows the folded lists show, and how many there are for their headings.
+const btBigBuy = (r) => r.usd >= 1;
+const btBigMove = ({team, min}) => (r) => r.team === team && r.pct >= (r.kind === 'own' ? 5 : Number(min));
+dash.draw('row-count', (el) => {
+  const s = dash.data(el.dataset.of);
+  if (s.status !== 'ok') { el.textContent = '—'; return; }
+  const keep = {libertyBuys: btBigBuy, moves: btBigMove(el.dataset)}[el.dataset.of];
+  el.textContent = btFmt.int(keep ? s.data.filter(keep).length : s.data.length);
 });
 
 // What a team's wallets hold over time. `data-group` picks all its wallets or only the fee wallets.
@@ -515,7 +597,7 @@ const btAddr = (a, label) => btSafeLink('https://scan.pulsechain.com/address/' +
 dash.draw('move-rows', (tbody) => {
   const s = dash.data('moves');
   if (!btTableState(tbody, s, 8, 'the moves')) return;
-  const rows = s.data.filter((r) => r.team === tbody.dataset.team && r.pct >= (r.kind === 'own' ? 5 : Number(tbody.dataset.min)));
+  const rows = s.data.filter(btBigMove(tbody.dataset));
   if (!rows.length) {
     const tr = document.createElement('tr');
     btCell(tr, 'No moves of that size yet.', 'bt-l bt-muted').colSpan = 8;
@@ -557,7 +639,7 @@ dash.draw('holder-rows', (tbody) => {
 dash.draw('liberty-buy-rows', (tbody) => {
   const s = dash.data('libertyBuys');
   if (!btTableState(tbody, s, 7, 'the buys')) return;
-  const rows = s.data.filter((r) => r.usd >= 1);
+  const rows = s.data.filter(btBigBuy);
   if (!rows.length) {
     const tr = document.createElement('tr');
     btCell(tr, 'No buys of $1 or more in the last 7 days.', 'bt-l bt-muted').colSpan = 7;
@@ -628,7 +710,7 @@ dash.draw('mini', (el) => {
   el.className = 'bt-mini-chart';
   const tok = el.dataset.token;
   const rows = s.data.filter((r) => r.token === tok).sort((a, b) => (a.date < b.date ? -1 : 1));
-  const W = Math.max(160, el.clientWidth), H = 96, top = 14, bottom = 14;
+  const W = Math.max(160, el.clientWidth), H = 130, top = 16, bottom = 24;
   const x = d3.scaleBand().domain(rows.map((r) => r.date)).range([0, W]).padding(0.15);
   const max = d3.max(rows, (r) => r.burnedUsd || 0) || 0;
   const y = d3.scaleLinear().domain([0, max || 1]).range([H - bottom, top]);
@@ -649,8 +731,11 @@ dash.draw('mini', (el) => {
       .attr('y', (r) => y(r.ownBurnUsd || 0)).attr('height', (r) => y(0) - y(r.ownBurnUsd || 0))
       .style('fill', btColor(0));
   }
-  svg.append('text').attr('x', 0).attr('y', H - 2).text(rows.length ? btFmt.day(rows[0].date) : '');
-  svg.append('text').attr('x', W).attr('y', H - 2).attr('text-anchor', 'end').text(rows.length ? btFmt.day(rows[rows.length - 1].date) : '');
+  const step = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor(W / 70))));
+  const days = svg.append('g').attr('class', 'bt-axis').attr('transform', `translate(0,${H - bottom})`)
+    .call(d3.axisBottom(x).tickValues(rows.map((r) => r.date).filter((d, i) => i % step === 0)).tickFormat(btFmt.day).tickSize(4));
+  days.select('.domain').remove();
+  days.selectAll('text').attr('text-anchor', (d, i) => (i ? 'middle' : 'start')).attr('x', (d, i) => (i ? 0 : -x.bandwidth() / 2));
   const tip = btTip(el);
   svg.append('rect').attr('width', W).attr('height', H).style('fill', 'transparent')
     .on('pointermove', (ev) => {

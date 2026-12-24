@@ -46,17 +46,30 @@
 .bt-bad { color: var(--color-bad); }
 .bt-warn { color: var(--color-warn); }
 .bt-muted { color: var(--color-fg-muted); }
-.bt-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--cds-gap-md); }
+.bt-multiples, .bt-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cds-gap-md); }
 .bt-mini { padding: var(--cds-pad-md); }
 .bt-mini-head { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); }
 .bt-mini-head b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
-.bt-mini-chart { position: relative; min-height: 96px; }
+.bt-mini-chart { position: relative; min-height: 130px; }
 .bt-chart { position: relative; min-height: 270px; }
 .bt-own { margin-top: var(--cds-gap-md); }
-.bt-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--cds-gap-md); margin-top: var(--cds-gap-md); }
-.bt-duo .bt-mini { min-width: 0; }
-.bt-duo .bt-mini-chart { min-height: 170px; }
-.bt-duo .bt-card-note { margin-bottom: var(--cds-gap-sm); }
+.bt-rows { margin-top: var(--cds-gap-md); }
+.bt-rows .bt-mini-chart { min-height: 170px; }
+.bt-rows .bt-tall { min-height: 220px; }
+.bt-rows .bt-card-note { margin-bottom: var(--cds-gap-sm); }
+.bt-fold { border-top: 1px solid var(--color-border-line); margin-top: var(--cds-gap-lg); }
+.bt-fold > summary { display: flex; align-items: baseline; gap: var(--cds-gap-sm); padding: 10px 0; cursor: pointer; list-style: none; }
+.bt-fold > summary::-webkit-details-marker { display: none; }
+.bt-fold > summary::before { content: '\25B8'; color: var(--color-fg-muted); }
+.bt-fold[open] > summary::before { content: '\25BE'; }
+.bt-fold > summary:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+.bt .bt-fold > summary h2, .bt .bt-fold > summary h3 { margin: 0; }
+.bt-range { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); margin: var(--cds-gap-sm) 0; }
+.bt-btn { background: none; border: 1px solid var(--color-border-line); border-radius: 4px; padding: 4px 12px; color: var(--color-fg); font: inherit; font-size: var(--cds-font-size-caption); cursor: pointer; }
+.bt-btn[aria-pressed="true"] { background: var(--color-border-line); }
+.bt-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+.bt-over { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-xs); }
+.bt-count { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
 .bt-more { margin: var(--cds-gap-sm) 0; font-size: var(--cds-font-size-caption); }
 .bt-more summary { cursor: pointer; color: var(--color-fg-muted); padding: 6px 0; }
 .bt-went tr.bt-total td { font-weight: var(--cds-font-weight-medium); border-bottom: 0; }
@@ -104,7 +117,7 @@
   #liberty-split .bt-share { display: block; }
   #liberty-split .bt-split-cell { min-width: 72px; width: auto; }
 }
-@media print { .bt-legend { display: none; } }
+@media print { .bt-legend, .bt-range { display: none; } }
 </style>
 <script defer src="d3.min.js"></script>
 <script defer src="runtime.js"></script>
@@ -243,8 +256,8 @@
   </div>
 
   <h3 class="bt-h3" id="liberty-held">DEX and LEND that LibertySwap holds</h3>
-  <p class="bt-note">Left: everything in its wallets, most of it bought within two minutes of each token's launch. Right: only the two fee wallets, the same ones as in the PCOCK chart. The wallet with almost all of the LEND is probably LibertySwap's, but LibertySwap has not said so.</p>
-  <div class="bt-duo">
+  <p class="bt-note">The first chart of each token shows everything in its wallets, most of it bought within two minutes of the launch. The second shows only the two fee wallets, the same ones as in the PCOCK chart. The wallet with almost all of the LEND is probably LibertySwap's, but LibertySwap has not said so.</p>
+  <div class="bt-rows">
     <div class="bt-mini" id="held-dex" data-embeddable>
       <div class="bt-mini-head"><b>All DEX held by LibertySwap</b></div>
       <div class="bt-card-value"><span data-draw="lv" data-token="DEX" data-fmt="num" data-source="summary" data-field="teamHeld" data-where="token=DEX" class="dash-skeleton">—</span></div>
@@ -293,7 +306,8 @@
     </table>
   </div>
   </details>
-  <h3 class="bt-h3" id="liberty-moves">Its DEX and LEND moves</h3>
+  <details class="bt-fold">
+  <summary><h3 class="bt-h3" id="liberty-moves">Its DEX and LEND moves</h3><span class="bt-count"><span data-draw="row-count" data-of="moves" data-team="LibertySwap" data-min="0.01">—</span> moves</span></summary>
   <div class="bt-scroll">
     <table class="bt-table" data-source="moves" data-row-key="tx,token,wallet,kind">
       <thead><tr>
@@ -310,8 +324,10 @@
     </table>
   </div>
   <p class="bt-note">Shows moves of at least 0.01% of the token's supply, joined per day. Moves between its own wallets show from 5%. Pool fees come in with almost every trade, so they are only in the totals.</p>
+  </details>
 
-  <h3 class="bt-h3" id="liberty-buys">LibertySwap's buys in the last 7 days</h3>
+  <details class="bt-fold">
+  <summary><h3 class="bt-h3" id="liberty-buys">LibertySwap's buys in the last 7 days</h3><span class="bt-count"><span data-draw="row-count" data-of="libertyBuys">—</span> buys</span></summary>
   <div class="bt-scroll">
     <table class="bt-table" data-source="libertyBuys" data-row-key="tx,token">
       <thead><tr>
@@ -327,10 +343,34 @@
     </table>
   </div>
   <p class="bt-note">Shows buys of $1 or more. PLS here can also be WPLS, its wrapped form.</p>
+  </details>
 
-  <h2 id="plusx">PlusX: what it holds of uP and uPX</h2>
-  <p class="bt-note">PlusX is the team behind uP and uPX. At launch its own wallets got <span data-draw="went-val" data-token="uP" data-kind="launch" data-fmt="num" data-source="moved" data-field="amount" data-where="token=uP&amp;kind=launch">—</span> uP (<span data-draw="went-val" data-token="uP" data-kind="launch" data-fmt="share" data-source="moved" data-field="pctMinted" data-where="token=uP&amp;kind=launch">—</span> of all uP) and <span data-draw="went-val" data-token="uPX" data-kind="launch" data-fmt="num" data-source="moved" data-field="amount" data-where="token=uPX&amp;kind=launch">—</span> uPX (<span data-draw="went-val" data-token="uPX" data-kind="launch" data-fmt="share" data-source="moved" data-field="pctMinted" data-where="token=uPX&amp;kind=launch">—</span> of all uPX). The charts show what those wallets still hold. A dip that comes back is tokens lent to PlusX's own liquidity contracts.</p>
-  <div class="bt-duo">
+  <h2 id="plusx">PlusX: what it buys, burns and holds of uP and uPX</h2>
+  <p class="bt-note">PlusX is the team behind uP and uPX. At launch its own wallets got <span data-draw="went-val" data-token="uP" data-kind="launch" data-fmt="num" data-source="moved" data-field="amount" data-where="token=uP&amp;kind=launch">—</span> uP (<span data-draw="went-val" data-token="uP" data-kind="launch" data-fmt="share" data-source="moved" data-field="pctMinted" data-where="token=uP&amp;kind=launch">—</span> of all uP) and <span data-draw="went-val" data-token="uPX" data-kind="launch" data-fmt="num" data-source="moved" data-field="amount" data-where="token=uPX&amp;kind=launch">—</span> uPX (<span data-draw="went-val" data-token="uPX" data-kind="launch" data-fmt="share" data-source="moved" data-field="pctMinted" data-where="token=uPX&amp;kind=launch">—</span> of all uPX). </p>
+  <h3 class="bt-h3" id="plusx-days">Bought and burned per day</h3>
+  <p class="bt-note">Every buy and burn on record. The first buy was on Dec 30, 2023. PlusX's contracts burn what they buy in the same transaction. They paid with Liquid Loans money (USDL and LOAN) at first, then from November 2024 mostly with PLS from its validators, until that stopped on Dec 3, 2026. The burned chart also counts tokens that were burned without being bought.</p>
+  <div class="bt-range" id="plusx-range" role="group" aria-label="Days shown"><button type="button" class="bt-btn" data-range="30" aria-pressed="false">30 days</button><button type="button" class="bt-btn" data-range="90" aria-pressed="false">90 days</button><button type="button" class="bt-btn" data-range="365" aria-pressed="false">1 year</button><button type="button" class="bt-btn" data-range="all" aria-pressed="true">All</button></div>
+  <div class="bt-rows">
+    <div class="bt-mini" id="plusx-share" data-embeddable>
+      <div class="bt-mini-head"><b>Split per day</b>: each token's share of what PlusX spent that day. Days without a buy are blank.</div>
+      <div class="bt-key"><span class="bt-key-item"><i class="bt-sw" data-c="2"></i>uP</span><span class="bt-key-item"><i class="bt-sw" data-c="3"></i>uPX</span></div>
+      <div class="bt-mini-chart bt-tall" data-draw="plusx-days" data-kind="share" data-field="spentUsd" data-label="Share of uP and uPX in what PlusX spent on buying them back, per day" data-source="plusxDays run"></div>
+    </div>
+    <div class="bt-mini" id="plusx-bought" data-embeddable>
+      <div class="bt-mini-head"><b>Bought per day, USD</b></div>
+      <div class="bt-key"><span class="bt-key-item"><i class="bt-sw" data-c="2"></i>uP</span><span class="bt-key-item"><i class="bt-sw" data-c="3"></i>uPX</span></div>
+      <div class="bt-mini-chart bt-tall" data-draw="plusx-days" data-kind="usd" data-field="spentUsd" data-label="USD PlusX spent on buying back uP and uPX, per day" data-source="plusxDays run"></div>
+    </div>
+    <div class="bt-mini" id="plusx-burned" data-embeddable>
+      <div class="bt-mini-head"><b>Burned per day, USD</b></div>
+      <div class="bt-key"><span class="bt-key-item"><i class="bt-sw" data-c="2"></i>uP</span><span class="bt-key-item"><i class="bt-sw" data-c="3"></i>uPX</span></div>
+      <div class="bt-mini-chart bt-tall" data-draw="plusx-days" data-kind="usd" data-field="burnedUsd" data-label="USD value of the uP and uPX burned, per day" data-source="plusxDays run"></div>
+    </div>
+  </div>
+
+  <h3 class="bt-h3" id="plusx-held">What its own wallets hold</h3>
+  <p class="bt-note">A dip that comes back is tokens lent to PlusX's own liquidity contracts.</p>
+  <div class="bt-rows">
     <div class="bt-mini" id="held-up" data-embeddable>
       <div class="bt-mini-head"><b>uP held by PlusX</b></div>
       <div class="bt-card-value"><span data-draw="lv" data-token="uP" data-fmt="num" data-source="summary" data-field="teamHeld" data-where="token=uP" class="dash-skeleton">—</span></div>
@@ -367,7 +407,8 @@
     </table>
   </div>
   </details>
-  <h3 class="bt-h3" id="plusx-moves">Its uP and uPX moves</h3>
+  <details class="bt-fold">
+  <summary><h3 class="bt-h3" id="plusx-moves">Its uP and uPX moves</h3><span class="bt-count"><span data-draw="row-count" data-of="moves" data-team="PlusX" data-min="0.05">—</span> moves</span></summary>
   <div class="bt-scroll">
     <table class="bt-table" data-source="moves" data-row-key="tx,token,wallet,kind">
       <thead><tr>
@@ -384,6 +425,7 @@
     </table>
   </div>
   <p class="bt-note">Shows moves of at least 0.05% of the token's supply, joined per day, back to each token's launch. Moves between its own wallets show from 5%.</p>
+  </details>
 
   <h2 id="price">Price, indexed to 100 at the start</h2>
   <div class="bt-legend" data-legend="price">
@@ -439,6 +481,8 @@
     <li>It has never sent a token or been called since it was created on 2025-08-12.</li>
     <li>Its manager wallet (0x07B2…) can withdraw or transfer what it holds; nothing in it is burned.</li>
   </ul>
+  <details class="bt-fold">
+  <summary><h3 class="bt-h3" id="stash-list">What it holds</h3><span class="bt-count">15 largest of <span data-draw="row-count" data-of="stash">—</span></span></summary>
   <div class="bt-scroll">
     <table class="bt-table" data-source="stash" data-row-key="address">
       <thead><tr>
@@ -452,8 +496,10 @@
     </table>
   </div>
   <p class="bt-note">Shows the 15 largest holdings by value. Tokens without a PulseX WPLS pair holding at least $100 of WPLS are left unpriced.</p>
+  </details>
 
-  <h2 id="burns">Burns in the last 7 days</h2>
+  <details class="bt-fold">
+  <summary><h2 id="burns">Burns in the last 7 days</h2><span class="bt-count"><span data-draw="row-count" data-of="burns">—</span> burns</span></summary>
   <div class="bt-scroll">
     <table class="bt-table" data-source="burns" data-row-key="tx">
       <thead><tr>
@@ -469,8 +515,10 @@
     </table>
   </div>
   <p class="bt-note">Showing the newest <span data-draw="burns-shown">—</span> of <span data-draw="burns-total">—</span> burns. Links open the PulseChain explorer.</p>
+  </details>
 
-  <h2 id="mechanisms">How each token burns</h2>
+  <details class="bt-fold">
+  <summary><h2 id="mechanisms">How each token burns</h2><span class="bt-count"><span data-draw="row-count" data-of="mechanisms">—</span> tokens</span></summary>
   <div class="bt-scroll">
     <table class="bt-table" data-source="mechanisms" data-row-key="token">
       <thead><tr>
@@ -481,6 +529,7 @@
       <tbody data-draw="mech-rows"></tbody>
     </table>
   </div>
+  </details>
 
   <details class="bt-details" id="method">
     <summary>How the numbers are measured</summary>
@@ -494,6 +543,7 @@
       <li>Liquidity adds the token's pools against WPLS, bridged USDC/DAI/USDT and PLSX on PulseX v1/v2, 9mm v2/v3 and LibertySwap holding at least $25. DEX's pools against PCOCK count too, since most of its liquidity is there. Pools against other tokens are left out.</li>
       <li>LibertySwap's buys are the swaps its two fee wallets made, including the limit, DCA and TWAP orders that others submit for them, and the swaps its burn contract made before burning; its launch contracts' launch-day burns count as bought with the launch fee. The explorer lists the transactions the wallets sent, and a day counts only when that list matches the wallets' own transaction counts on the chain.</li>
       <li>The PCOCK reserve is what the two fee wallets hold at 8:00 AM Eastern. It also grows by the PCOCK fees that pools pay them directly.</li>
+      <li>PlusX's buys are the tokens its own buyer contracts got from a pool in a transaction that burned some, back to the first one in December 2023. Each counts at what went into the pool, with PLS at the day's average price and USDL and DAI at $1. Burned counts every burn by anyone.</li>
       <li>What LibertySwap and PlusX hold is the balance of the wallets listed under "Which wallets are counted", read on the chain at 8:00 AM Eastern. Where it went comes from every transfer of those wallets since launch; for each wallet the transfers add up to its balance. Tokens inside their reward and liquidity contracts are not counted as held.</li>
       <li>Holder counts come from the PulseChain explorer; every other figure is read from the chain.</li>
       <li>The written comparison is produced each morning by Claude from these numbers.</li>
