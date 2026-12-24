@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Buy-and-burn tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23151515'/%3E%3Cpath d='M3 11l3-4 3 2 4-6' fill='none' stroke='%23f47230' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="theme.css">
+<style>
+
+@media not print {
+  #dash-root { --dash-gutter: 0; }
+  .bt {
+    color-scheme: dark; box-sizing: border-box; min-height: 100vh; padding: clamp(14px, 3vw, 32px); background: var(--color-bg);
+    --color-bg: #0b0b0b; --color-panel: #1a1a1a; --color-fg: #efefef; --color-fg-muted: #9a9a9a; --color-border-line: rgb(255 255 255 / 12%);
+    --color-ok: #72d071; --color-warn: #e49c06; --color-bad: #f49090;
+    --cds-text-secondary: #c2c2c2; --cds-surface-popover: #202020; --cds-border: rgb(255 255 255 / 14%);
+    --cds-shadow-popover: 0 8px 24px #00000052, 0 2px 6px #0003;
+    --cds-chart-grid: rgb(255 255 255 / 10%); --cds-chart-axis: #4a4a4a; --cds-chart-reference: #959595; --cds-chart-muted: #5e5e5e;
+    --cds-chart-categorical-1: #338ced; --cds-chart-categorical-2: #e76624; --cds-chart-categorical-3: #00a888; --cds-chart-categorical-4: #d28e05;
+    --cds-chart-categorical-5: #e24d8b; --cds-chart-categorical-6: #0aac23; --cds-chart-categorical-7: #9887ef; --cds-chart-categorical-8: #eb6263;
+  }
+}
+.bt { color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+.bt h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.bt h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-xl) 0 var(--cds-gap-xs); }
+.bt-lede { font-size: var(--cds-font-size-body); line-height: 1.5; margin: 0 0 var(--cds-gap-xs); max-width: 78ch; }
+.bt-sub, .bt-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-md); }
+.bt-note { margin-top: var(--cds-gap-xs); max-width: 90ch; }
+.bt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); margin: var(--cds-gap-md) 0; }
+.bt-card, .bt-mini { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.bt-card { padding: var(--cds-pad-lg); }
+.bt-card-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.bt-card-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: var(--cds-gap-xs) 0; font-variant-numeric: tabular-nums; }
+.bt-card-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.bt-scroll { overflow-x: auto; }
+.bt-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.bt-table th, .bt-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; vertical-align: top; }
+.bt-table th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.bt-table th:first-child, .bt-table td:first-child, .bt-table .bt-l { text-align: left; }
+.bt-table .bt-wrap { white-space: normal; min-width: 260px; }
+.bt-ok { color: var(--color-ok); }
+.bt-bad { color: var(--color-bad); }
+.bt-warn { color: var(--color-warn); }
+.bt-muted { color: var(--color-fg-muted); }
+.bt-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--cds-gap-md); }
+.bt-mini { padding: var(--cds-pad-md); }
+.bt-mini-head { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); }
+.bt-mini-head b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.bt-mini-chart { position: relative; min-height: 96px; }
+.bt-chart { position: relative; min-height: 270px; }
+.bt-own { margin-top: var(--cds-gap-md); }
+.bt-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--cds-gap-md); margin-top: var(--cds-gap-md); }
+.bt-duo .bt-mini { min-width: 0; }
+.bt-duo .bt-mini-chart { min-height: 170px; }
+.bt-duo .bt-card-note { margin-bottom: var(--cds-gap-sm); }
+.bt-more { margin: var(--cds-gap-sm) 0; font-size: var(--cds-font-size-caption); }
+.bt-more summary { cursor: pointer; color: var(--color-fg-muted); padding: 6px 0; }
+.bt-went tr.bt-total td { font-weight: var(--cds-font-weight-medium); border-bottom: 0; }
+.bt-own .bt-mini-chart { min-height: 170px; }
+.bt-dot { stroke: var(--color-panel); stroke-width: 1; }
+.bt-end { stroke: var(--color-panel); stroke-width: 2; }
+.bt-h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 var(--cds-gap-xs); }
+.bt-split-cell { min-width: 160px; width: 40%; vertical-align: middle; }
+.bt-split { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 5px; }
+.bt-split span { display: block; min-width: 3px; }
+.bt-key { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-xs); }
+.bt-own .bt-tall { min-height: 220px; }
+#liberty-reserve .bt-card-note { margin-bottom: var(--cds-gap-sm); }
+.bt-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); line-height: 1.45; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bt-tip .bt-tip-head { color: var(--cds-text-secondary); margin-bottom: 2px; }
+.bt-chart text, .bt-mini-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.bt-axis path, .bt-axis line { stroke: var(--cds-chart-axis); }
+.bt-grid line { stroke: var(--cds-chart-grid); }
+.bt-ref { stroke: var(--cds-chart-reference); stroke-dasharray: 3 3; }
+.bt-line { fill: none; stroke-width: 1.8; transition: opacity .15s; }
+.bt-chart.bt-hovering .bt-line, .bt-chart.bt-picking .bt-line { opacity: .2; }
+.bt-chart.bt-hl-0 .bt-line.s0, .bt-chart.bt-hl-1 .bt-line.s1, .bt-chart.bt-hl-2 .bt-line.s2, .bt-chart.bt-hl-3 .bt-line.s3,
+.bt-chart.bt-hl-4 .bt-line.s4, .bt-chart.bt-hl-5 .bt-line.s5, .bt-chart.bt-hl-6 .bt-line.s6,
+.bt-chart.bt-pick-0 .bt-line.s0, .bt-chart.bt-pick-1 .bt-line.s1, .bt-chart.bt-pick-2 .bt-line.s2, .bt-chart.bt-pick-3 .bt-line.s3,
+.bt-chart.bt-pick-4 .bt-line.s4, .bt-chart.bt-pick-5 .bt-line.s5, .bt-chart.bt-pick-6 .bt-line.s6 { opacity: 1; stroke-width: 3; }
+.bt-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); }
+.bt-leg { background: none; border: 0; padding: 2px 4px; color: var(--color-fg); font: inherit; font-size: var(--cds-font-size-caption); cursor: pointer; border-radius: 4px; }
+.bt-leg:focus { outline: none; }
+.bt-leg:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+.bt-leg[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
+.bt-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.bt-analysis { max-width: 80ch; line-height: 1.55; }
+.bt-analysis h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.bt-analysis p { margin: 0 0 var(--cds-gap-sm); }
+.bt-alerts { margin: 0; padding-left: 1.2em; max-width: 90ch; }
+.bt-alerts li { margin-bottom: 4px; }
+.bt-facts { margin: 0 0 var(--cds-gap-sm); padding-left: 1.2em; max-width: 90ch; }
+.bt-details { margin-top: var(--cds-gap-xl); font-size: var(--cds-font-size-caption); max-width: 90ch; }
+.bt-details summary { cursor: pointer; color: var(--color-fg-muted); }
+.bt-details ul { padding-left: 1.2em; }
+.bt-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+.bt a { color: inherit; }
+@media (max-width: 560px) {
+  #liberty-split .bt-sep { display: none; }
+  #liberty-split .bt-share { display: block; }
+  #liberty-split .bt-split-cell { min-width: 72px; width: auto; }
+}
+@media print { .bt-legend { display: none; } }
+</style>
+<script defer src="d3.min.js"></script>
+<script defer src="runtime.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<div id="dash-root">
+
+<div class="bt">
+  <h1 id="top">Buy-and-burn tracker</h1>
+  <p class="bt-lede" id="takeaway">
+    <span class="bt-s-burn"><b data-draw="lead24-token" data-source="summary" data-field="token" data-where="rank24h=1" class="dash-skeleton">—</b> burned the most in the last 24 hours (<b data-draw="lead24-usd" data-source="summary" data-field="burnedUsd24h" data-where="rank24h=1" class="dash-skeleton">—</b>).</span>
+    <span class="bt-s-none" hidden>No token burned anything in the last 24 hours.</span>
+    <span data-draw="lede-switch"></span>
+    Over 30 days <b data-draw="lead30-token" data-source="summary" data-field="token" data-where="rank30d=1" class="dash-skeleton">—</b> burned the most (<b data-draw="lead30-usd" data-source="summary" data-field="burnedUsd30d" data-where="rank30d=1" class="dash-skeleton">—</b>), and <b data-draw="grow-token" data-source="summary" data-field="token" data-where="rankGrowth30d=1" class="dash-skeleton">—</b> grew most in price (<b data-draw="grow-pct" data-source="summary" data-field="priceChg30d" data-where="rankGrowth30d=1" class="dash-skeleton">—</b>).
+    <span class="bt-s-new" data-token="DEX" hidden>DEX launched on Dec 10, so it isn't ranked on 30-day growth yet; its price is <b data-draw="since-x" data-source="summary" data-field="priceXSinceFirstClose" data-where="token=DEX">—</b> times its first 8:00 AM price on Dec 11.</span>
+    <span class="bt-s-new" data-token="LEND" hidden>LEND launched on Nov 28, so it isn't ranked on 30-day growth until Dec 28; its price is <b data-draw="since-x" data-source="summary" data-field="priceXSinceFirstClose" data-where="token=LEND">—</b> times its first 8:00 AM price that day.</span>
+  </p>
+  <p class="bt-sub" id="window">24 hours to <span data-draw="win-end" data-source="run" data-field="windowEnd" data-row="0" class="dash-skeleton">—</span> · PulseChain blocks <span data-draw="win-b0" data-source="run" data-field="startBlock" data-row="0">—</span> to <span data-draw="win-b1" data-source="run" data-field="endBlock" data-row="0">—</span> · PLS at <span data-draw="win-pls" data-source="run" data-field="plsUsd" data-row="0">—</span> · updated daily after 8:00 AM Eastern</p>
+
+  <div class="bt-cards">
+    <div class="bt-card" id="card-24h" data-embeddable>
+      <div class="bt-card-label">Most burned, last 24 hours</div>
+      <div class="bt-card-value"><span data-draw="k1-usd" data-source="summary" data-field="burnedUsd24h" data-where="rank24h=1" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="k1-token" data-source="summary" data-field="token" data-where="rank24h=1">—</span>: <span data-draw="k1-amount" data-source="summary" data-field="burned24h" data-where="rank24h=1">—</span> tokens</div>
+    </div>
+    <div class="bt-card" id="card-mcap" data-embeddable>
+      <div class="bt-card-label">Most burned against market cap, 30 days</div>
+      <div class="bt-card-value"><span data-draw="k2-pct" data-source="summary" data-field="burnedPctMcap30d" data-where="rankMcap30d=1" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="k2-token" data-source="summary" data-field="token" data-where="rankMcap30d=1">—</span>: <span data-draw="k2-usd" data-source="summary" data-field="burnedUsd30d" data-where="rankMcap30d=1">—</span> burned of <span data-draw="k2-mcap" data-source="summary" data-field="mcapUsd" data-where="rankMcap30d=1">—</span> market cap</div>
+    </div>
+    <div class="bt-card" id="card-growth" data-embeddable>
+      <div class="bt-card-label">Best price change, 30 days</div>
+      <div class="bt-card-value"><span data-draw="k3-pct" data-source="summary" data-field="priceChg30d" data-where="rankGrowth30d=1" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="k3-token" data-source="summary" data-field="token" data-where="rankGrowth30d=1">—</span>, now <span data-draw="k3-price" data-source="summary" data-field="priceUsd" data-where="rankGrowth30d=1">—</span></div>
+    </div>
+  </div>
+
+  <h2 id="last-24h">Last 24 hours</h2>
+  <p class="bt-note">Burned counts every token sent to 0x0, 0x…dEaD or 0x…0369. Own buy-and-burn is the part burned by the project's own burner.</p>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="summary" data-row-key="token">
+      <thead><tr>
+        <th data-field="token">Token</th>
+        <th data-field="burned24h">Burned</th>
+        <th data-field="burnedUsd24h">Value</th>
+        <th data-field="ownBurnUsd24h">Own buy-and-burn</th>
+        <th data-field="burnedPctSupply24h">Of supply</th>
+        <th data-field="priceUsd">Price</th>
+        <th data-field="priceChg24h">24h</th>
+        <th data-field="liquidityUsd">Liquidity</th>
+        <th data-field="liqChg24h">24h</th>
+        <th data-field="ownStatus" class="bt-l">Buy-and-burn</th>
+      </tr></thead>
+      <tbody data-draw="t24"></tbody>
+    </table>
+  </div>
+
+  <h2 id="last-30d">Last 30 days</h2>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="summary" data-row-key="token">
+      <thead><tr>
+        <th data-field="token">Token</th>
+        <th data-field="burnedUsd30d">Burned value</th>
+        <th data-field="ownShare30d">Own share</th>
+        <th data-field="ownSpendPls30d">PLS paid</th>
+        <th data-field="ownSpendUsd30d">Paid, USD</th>
+        <th data-field="burnedPctSupply30d">Of supply</th>
+        <th data-field="burnedPctMcap30d">Of market cap</th>
+        <th data-field="priceChg7d">Price 7d</th>
+        <th data-field="priceChg30d">Price 30d</th>
+        <th data-field="mcapUsd">Market cap</th>
+        <th data-field="mcapChg30d">30d</th>
+        <th data-field="liqChg30d">Liquidity 30d</th>
+        <th data-field="holders">Holders</th>
+        <th data-field="burnedPctAllTime">Burned since launch</th>
+      </tr></thead>
+      <tbody data-draw="t30"></tbody>
+    </table>
+  </div>
+  <p class="bt-note">PLS paid is what the project's own buy-and-burn spent; for PLSX it includes the cut paid to PulseX's dev address, and DEX's pays in PCOCK, shown at its value in PLS, and LEND's in PLS. Of market cap divides 30 days of burns by today's market cap. Burned since launch is the share of all supply ever minted that has been burned. Holder counts start on the day the tracker added the token.</p>
+  <p class="bt-note bt-s-new" data-token="DEX" hidden>DEX launched on Dec 10, so its burns count from then and its 30-day changes stay blank until Jan 10.</p>
+  <p class="bt-note bt-s-new" data-token="LEND" hidden>LEND launched on Nov 28, so its burns count from then and its 30-day changes stay blank until Dec 28.</p>
+
+  <h2 id="burn-days">Burned per day, USD</h2>
+  <p class="bt-note">Each chart has its own scale. LEND launched on Nov 28 and DEX on Dec 10, 2026, so their bars start there.</p>
+  <div class="bt-multiples" data-source="daily summary">
+    <div class="bt-mini" id="mini-PTS" data-embeddable><div class="bt-mini-head"><b>PTS</b> · <span data-draw="mtot" data-token="PTS" data-source="summary" data-field="burnedUsd30d" data-where="token=PTS">—</span> in 30 days</div><div class="bt-mini-chart" data-draw="mini" data-token="PTS"></div></div>
+    <div class="bt-mini" id="mini-PCOCK" data-embeddable><div class="bt-mini-head"><b>PCOCK</b> · <span data-draw="mtot" data-token="PCOCK" data-source="summary" data-field="burnedUsd30d" data-where="token=PCOCK">—</span> in 30 days</div><div class="bt-mini-chart" data-draw="mini" data-token="PCOCK"></div></div>
+    <div class="bt-mini" id="mini-uP" data-embeddable><div class="bt-mini-head"><b>uP</b> · <span data-draw="mtot" data-token="uP" data-source="summary" data-field="burnedUsd30d" data-where="token=uP">—</span> in 30 days</div><div class="bt-mini-chart" data-draw="mini" data-token="uP"></div></div>
+    <div class="bt-mini" id="mini-uPX" data-embeddable><div class="bt-mini-head"><b>uPX</b> · <span data-draw="mtot" data-token="uPX" data-source="summary" data-field="burnedUsd30d" data-where="token=uPX">—</span> in 30 days</div><div class="bt-mini-chart" data-draw="mini" data-token="uPX"></div></div>
+    <div class="bt-mini" id="mini-PRVX" data-embeddable><div class="bt-mini-head"><b>PRVX</b> · <span data-draw="mtot" data-token="PRVX" data-source="summary" data-field="burnedUsd30d" data-where="token=PRVX">—</span> in 30 days</div><div class="bt-mini-chart" data-draw="mini" data-token="PRVX"></div></div>
+    <div class="bt-mini" id="mini-9MM" data-embeddable><div class="bt-mini-head"><b>9MM</b> · <span data-draw="mtot" data-token="9MM" data-source="summary" data-field="burnedUsd30d" data-where="token=9MM">—</span> in 30 days</div><div class="bt-mini-chart" data-draw="mini" data-token="9MM"></div></div>
+    <div class="bt-mini" id="mini-PLSX" data-embeddable><div class="bt-mini-head"><b>PLSX</b> · <span data-draw="mtot" data-token="PLSX" data-source="summary" data-field="burnedUsd30d" data-where="token=PLSX">—</span> in 30 days</div><div class="bt-mini-chart" data-draw="mini" data-token="PLSX"></div></div>
+    <div class="bt-mini" id="mini-DEX" data-embeddable><div class="bt-mini-head"><b>DEX</b> · <span data-draw="mtot" data-token="DEX" data-source="summary" data-field="burnedUsd30d" data-where="token=DEX">—</span> in 30 days</div><div class="bt-mini-chart" data-draw="mini" data-token="DEX"></div></div>
+    <div class="bt-mini" id="mini-LEND" data-embeddable><div class="bt-mini-head"><b>LEND</b> · <span data-draw="mtot" data-token="LEND" data-source="summary" data-field="burnedUsd30d" data-where="token=LEND">—</span> in 30 days</div><div class="bt-mini-chart" data-draw="mini" data-token="LEND"></div></div>
+  </div>
+
+  <h2 id="liberty">LibertySwap: what it buys and holds</h2>
+  <p class="bt-note">LibertySwap's own buying of its three main tokens. Its two fee wallets sell the pool fees they collect, mostly for PCOCK, and its burn contract buys the DEX and LEND it burns. On a day the fee wallets don't buy, only DEX and LEND show. Each buy counts at the token's price at that moment, and each share is of what it bought of the three.</p>
+  <div class="bt-scroll">
+    <table class="bt-table" id="liberty-split" data-embeddable>
+      <thead><tr>
+        <th>Bought</th>
+        <th class="bt-l">Split</th>
+        <th><i class="bt-sw" data-c="1"></i>PCOCK</th>
+        <th><i class="bt-sw" data-c="0"></i>DEX</th>
+        <th><i class="bt-sw" data-c="2"></i>LEND</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Last 24 hours</td><td class="bt-l bt-split-cell"><div class="bt-split" data-draw="lsplit" data-period="24h" data-source="summary"></div></td><td><span data-draw="lv" data-token="PCOCK" data-fmt="usd" data-source="summary" data-field="libertyBuyUsd24h" data-where="token=PCOCK">—</span> <span class="bt-muted bt-sep">·</span> <span data-draw="lv" data-token="PCOCK" data-fmt="share" data-source="summary" data-field="libertyShare24h" data-where="token=PCOCK" class="bt-muted bt-share">—</span></td><td><span data-draw="lv" data-token="DEX" data-fmt="usd" data-source="summary" data-field="libertyBuyUsd24h" data-where="token=DEX">—</span> <span class="bt-muted bt-sep">·</span> <span data-draw="lv" data-token="DEX" data-fmt="share" data-source="summary" data-field="libertyShare24h" data-where="token=DEX" class="bt-muted bt-share">—</span></td><td><span data-draw="lv" data-token="LEND" data-fmt="usd" data-source="summary" data-field="libertyBuyUsd24h" data-where="token=LEND">—</span> <span class="bt-muted bt-sep">·</span> <span data-draw="lv" data-token="LEND" data-fmt="share" data-source="summary" data-field="libertyShare24h" data-where="token=LEND" class="bt-muted bt-share">—</span></td></tr>
+        <tr><td>Last 7 days</td><td class="bt-l bt-split-cell"><div class="bt-split" data-draw="lsplit" data-period="7d" data-source="summary"></div></td><td><span data-draw="lv" data-token="PCOCK" data-fmt="usd" data-source="summary" data-field="libertyBuyUsd7d" data-where="token=PCOCK">—</span> <span class="bt-muted bt-sep">·</span> <span data-draw="lv" data-token="PCOCK" data-fmt="share" data-source="summary" data-field="libertyShare7d" data-where="token=PCOCK" class="bt-muted bt-share">—</span></td><td><span data-draw="lv" data-token="DEX" data-fmt="usd" data-source="summary" data-field="libertyBuyUsd7d" data-where="token=DEX">—</span> <span class="bt-muted bt-sep">·</span> <span data-draw="lv" data-token="DEX" data-fmt="share" data-source="summary" data-field="libertyShare7d" data-where="token=DEX" class="bt-muted bt-share">—</span></td><td><span data-draw="lv" data-token="LEND" data-fmt="usd" data-source="summary" data-field="libertyBuyUsd7d" data-where="token=LEND">—</span> <span class="bt-muted bt-sep">·</span> <span data-draw="lv" data-token="LEND" data-fmt="share" data-source="summary" data-field="libertyShare7d" data-where="token=LEND" class="bt-muted bt-share">—</span></td></tr>
+        <tr><td>Last 30 days</td><td class="bt-l bt-split-cell"><div class="bt-split" data-draw="lsplit" data-period="30d" data-source="summary"></div></td><td><span data-draw="lv" data-token="PCOCK" data-fmt="usd" data-source="summary" data-field="libertyBuyUsd30d" data-where="token=PCOCK">—</span> <span class="bt-muted bt-sep">·</span> <span data-draw="lv" data-token="PCOCK" data-fmt="share" data-source="summary" data-field="libertyShare30d" data-where="token=PCOCK" class="bt-muted bt-share">—</span></td><td><span data-draw="lv" data-token="DEX" data-fmt="usd" data-source="summary" data-field="libertyBuyUsd30d" data-where="token=DEX">—</span> <span class="bt-muted bt-sep">·</span> <span data-draw="lv" data-token="DEX" data-fmt="share" data-source="summary" data-field="libertyShare30d" data-where="token=DEX" class="bt-muted bt-share">—</span></td><td><span data-draw="lv" data-token="LEND" data-fmt="usd" data-source="summary" data-field="libertyBuyUsd30d" data-where="token=LEND">—</span> <span class="bt-muted bt-sep">·</span> <span data-draw="lv" data-token="LEND" data-fmt="share" data-source="summary" data-field="libertyShare30d" data-where="token=LEND" class="bt-muted bt-share">—</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="bt-note"><span data-draw="liberty-missing"></span><span class="bt-s-miss" hidden>Some days could not be read in full yet, so the periods that include them show no total.</span></p>
+
+  <div class="bt-mini bt-own" id="liberty-share" data-embeddable>
+    <div class="bt-mini-head"><b>Split per day</b>: each token's share of what LibertySwap bought that day. Days without a buy are blank.</div>
+    <div class="bt-key"><span class="bt-key-item"><i class="bt-sw" data-c="1"></i>PCOCK</span><span class="bt-key-item"><i class="bt-sw" data-c="0"></i>DEX</span><span class="bt-key-item"><i class="bt-sw" data-c="2"></i>LEND</span></div>
+    <div class="bt-mini-chart bt-tall" data-draw="liberty-share" data-label="Share of PCOCK, DEX and LEND in what LibertySwap bought in each 24 hours over the last 30 days" data-source="daily"></div>
+  </div>
+
+  <div class="bt-mini bt-own" id="liberty-days" data-embeddable>
+    <div class="bt-mini-head"><b>Bought per day, USD</b></div>
+    <div class="bt-key"><span class="bt-key-item"><i class="bt-sw" data-c="1"></i>PCOCK</span><span class="bt-key-item"><i class="bt-sw" data-c="0"></i>DEX</span><span class="bt-key-item"><i class="bt-sw" data-c="2"></i>LEND</span></div>
+    <div class="bt-mini-chart bt-tall" data-draw="liberty-days" data-label="USD of PCOCK, DEX and LEND that LibertySwap bought in each 24 hours over the last 30 days" data-source="daily"></div>
+  </div>
+
+  <div class="bt-mini bt-own" id="liberty-reserve" data-embeddable>
+    <div class="bt-mini-head"><b>PCOCK held by LibertySwap's two fee wallets</b></div>
+    <div class="bt-card-value"><span data-draw="lv" data-token="PCOCK" data-fmt="num" data-source="summary" data-field="libertyReserve" data-where="token=PCOCK" class="dash-skeleton">—</span></div>
+    <div class="bt-card-note"><span data-draw="lv" data-token="PCOCK" data-fmt="usd" data-source="summary" data-field="libertyReserveUsd" data-where="token=PCOCK">—</span>, <span data-draw="lv" data-token="PCOCK" data-fmt="share" data-source="summary" data-field="libertyReservePctSupply" data-where="token=PCOCK">—</span> of supply · <span data-draw="lv" data-token="PCOCK" data-fmt="delta" data-source="summary" data-field="libertyReserveChg24h" data-where="token=PCOCK">—</span> in 24 hours · <span data-draw="lv" data-token="PCOCK" data-fmt="delta" data-source="summary" data-field="libertyReserveChg30d" data-where="token=PCOCK">—</span> in 30 days</div>
+    <div class="bt-mini-chart" data-draw="reserve" data-label="PCOCK held by LibertySwap's two fee wallets at 8:00 AM Eastern each day over the last 30 days" data-source="daily"></div>
+  </div>
+
+  <h3 class="bt-h3" id="liberty-held">DEX and LEND that LibertySwap holds</h3>
+  <p class="bt-note">Left: everything in its wallets, most of it bought within two minutes of each token's launch. Right: only the two fee wallets, the same ones as in the PCOCK chart. The wallet with almost all of the LEND is probably LibertySwap's, but LibertySwap has not said so.</p>
+  <div class="bt-duo">
+    <div class="bt-mini" id="held-dex" data-embeddable>
+      <div class="bt-mini-head"><b>All DEX held by LibertySwap</b></div>
+      <div class="bt-card-value"><span data-draw="lv" data-token="DEX" data-fmt="num" data-source="summary" data-field="teamHeld" data-where="token=DEX" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="lv" data-token="DEX" data-fmt="usd" data-source="summary" data-field="teamHeldUsd" data-where="token=DEX">—</span>, <span data-draw="lv" data-token="DEX" data-fmt="share" data-source="summary" data-field="teamHeldPctSupply" data-where="token=DEX">—</span> of supply · <span data-draw="lv" data-token="DEX" data-fmt="delta" data-source="summary" data-field="teamHeldChg24h" data-where="token=DEX">—</span> in 24 hours · <span data-draw="lv" data-token="DEX" data-fmt="delta" data-source="summary" data-field="teamHeldChg7d" data-where="token=DEX">—</span> in 7 days</div>
+      <div class="bt-mini-chart" data-draw="held" data-token="DEX" data-group="all" data-c="0" data-label="DEX held by LibertySwap's launch wallet and fee wallets since launch" data-source="holdings"></div>
+    </div>
+    <div class="bt-mini" id="held-dex-fees" data-embeddable>
+      <div class="bt-mini-head"><b>DEX in the two fee wallets</b></div>
+      <div class="bt-card-value"><span data-draw="lv" data-token="DEX" data-fmt="num" data-source="summary" data-field="feeHeld" data-where="token=DEX" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="lv" data-token="DEX" data-fmt="usd" data-source="summary" data-field="feeHeldUsd" data-where="token=DEX">—</span> · <span data-draw="lv" data-token="DEX" data-fmt="delta" data-source="summary" data-field="feeHeldChg24h" data-where="token=DEX">—</span> in 24 hours · <span data-draw="lv" data-token="DEX" data-fmt="delta" data-source="summary" data-field="feeHeldChg7d" data-where="token=DEX">—</span> in 7 days</div>
+      <div class="bt-mini-chart" data-draw="held" data-token="DEX" data-group="fees" data-c="0" data-label="DEX held by LibertySwap's two fee wallets at 8:00 AM Eastern each day since launch" data-source="holdings"></div>
+    </div>
+    <div class="bt-mini" id="held-lend" data-embeddable>
+      <div class="bt-mini-head"><b>All LEND held by LibertySwap (probably)</b></div>
+      <div class="bt-card-value"><span data-draw="lv" data-token="LEND" data-fmt="num" data-source="summary" data-field="teamHeld" data-where="token=LEND" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="lv" data-token="LEND" data-fmt="usd" data-source="summary" data-field="teamHeldUsd" data-where="token=LEND">—</span>, <span data-draw="lv" data-token="LEND" data-fmt="share" data-source="summary" data-field="teamHeldPctSupply" data-where="token=LEND">—</span> of supply · <span data-draw="lv" data-token="LEND" data-fmt="delta" data-source="summary" data-field="teamHeldChg24h" data-where="token=LEND">—</span> in 24 hours · <span data-draw="lv" data-token="LEND" data-fmt="delta" data-source="summary" data-field="teamHeldChg7d" data-where="token=LEND">—</span> in 7 days</div>
+      <div class="bt-mini-chart" data-draw="held" data-token="LEND" data-group="all" data-c="2" data-label="LEND held by the launch buyer's wallet and LibertySwap's fee wallets since launch" data-source="holdings"></div>
+    </div>
+    <div class="bt-mini" id="held-lend-fees" data-embeddable>
+      <div class="bt-mini-head"><b>LEND in the two fee wallets</b></div>
+      <div class="bt-card-value"><span data-draw="lv" data-token="LEND" data-fmt="num" data-source="summary" data-field="feeHeld" data-where="token=LEND" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="lv" data-token="LEND" data-fmt="usd" data-source="summary" data-field="feeHeldUsd" data-where="token=LEND">—</span> · <span data-draw="lv" data-token="LEND" data-fmt="delta" data-source="summary" data-field="feeHeldChg24h" data-where="token=LEND">—</span> in 24 hours · <span data-draw="lv" data-token="LEND" data-fmt="delta" data-source="summary" data-field="feeHeldChg7d" data-where="token=LEND">—</span> in 7 days</div>
+      <div class="bt-mini-chart" data-draw="held" data-token="LEND" data-group="fees" data-c="2" data-label="LEND held by LibertySwap's two fee wallets at 8:00 AM Eastern each day since launch" data-source="holdings"></div>
+    </div>
+  </div>
+
+  <h3 class="bt-h3" id="liberty-went">Where LibertySwap's DEX and LEND went</h3>
+  <div class="bt-scroll">
+    <table class="bt-table bt-went" data-source="moved">
+      <thead><tr><th>Since launch</th><th><i class="bt-sw" data-c="0"></i>DEX</th><th class="bt-muted">of its launch share</th><th><i class="bt-sw" data-c="2"></i>LEND</th><th class="bt-muted">of its launch share</th></tr></thead>
+      <tbody data-draw="went-rows" data-tokens="DEX,LEND"></tbody>
+    </table>
+  </div>
+  <details class="bt-more"><summary>Which wallets are counted, and why</summary>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="holders" data-row-key="address,token">
+      <thead><tr>
+        <th data-field="token">Token</th>
+        <th data-field="wallet" class="bt-l">Wallet</th>
+        <th data-field="amount">Holds</th>
+        <th data-field="pct">Of supply</th>
+        <th data-field="chg30d">30 days</th>
+        <th data-field="why" class="bt-l">Why it is here</th>
+      </tr></thead>
+      <tbody data-draw="holder-rows" data-team="LibertySwap"></tbody>
+    </table>
+  </div>
+  </details>
+  <h3 class="bt-h3" id="liberty-moves">Its DEX and LEND moves</h3>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="moves" data-row-key="tx,token,wallet,kind">
+      <thead><tr>
+        <th data-field="date">Date (ET)</th>
+        <th data-field="token" class="bt-l">Token</th>
+        <th data-field="kind" class="bt-l">What</th>
+        <th data-field="amount">Amount</th>
+        <th data-field="pct">Of today's supply</th>
+        <th data-field="with" class="bt-l">For, to or from</th>
+        <th data-field="wallet" class="bt-l">Wallet</th>
+        <th data-field="tx" class="bt-l">Transaction</th>
+      </tr></thead>
+      <tbody data-draw="move-rows" data-team="LibertySwap" data-min="0.01"></tbody>
+    </table>
+  </div>
+  <p class="bt-note">Shows moves of at least 0.01% of the token's supply, joined per day. Moves between its own wallets show from 5%. Pool fees come in with almost every trade, so they are only in the totals.</p>
+
+  <h3 class="bt-h3" id="liberty-buys">LibertySwap's buys in the last 7 days</h3>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="libertyBuys" data-row-key="tx,token">
+      <thead><tr>
+        <th data-field="time">Time (ET)</th>
+        <th data-field="token" class="bt-l">Token</th>
+        <th data-field="amount">Amount</th>
+        <th data-field="usd">Value</th>
+        <th data-field="buyer" class="bt-l">Bought by</th>
+        <th data-field="paidWith" class="bt-l">Paid with</th>
+        <th data-field="tx" class="bt-l">Transaction</th>
+      </tr></thead>
+      <tbody data-draw="liberty-buy-rows"></tbody>
+    </table>
+  </div>
+  <p class="bt-note">Shows buys of $1 or more. PLS here can also be WPLS, its wrapped form.</p>
+
+  <h2 id="plusx">PlusX: what it holds of uP and uPX</h2>
+  <p class="bt-note">PlusX is the team behind uP and uPX. At launch its own wallets got <span data-draw="went-val" data-token="uP" data-kind="launch" data-fmt="num" data-source="moved" data-field="amount" data-where="token=uP&amp;kind=launch">—</span> uP (<span data-draw="went-val" data-token="uP" data-kind="launch" data-fmt="share" data-source="moved" data-field="pctMinted" data-where="token=uP&amp;kind=launch">—</span> of all uP) and <span data-draw="went-val" data-token="uPX" data-kind="launch" data-fmt="num" data-source="moved" data-field="amount" data-where="token=uPX&amp;kind=launch">—</span> uPX (<span data-draw="went-val" data-token="uPX" data-kind="launch" data-fmt="share" data-source="moved" data-field="pctMinted" data-where="token=uPX&amp;kind=launch">—</span> of all uPX). The charts show what those wallets still hold. A dip that comes back is tokens lent to PlusX's own liquidity contracts.</p>
+  <div class="bt-duo">
+    <div class="bt-mini" id="held-up" data-embeddable>
+      <div class="bt-mini-head"><b>uP held by PlusX</b></div>
+      <div class="bt-card-value"><span data-draw="lv" data-token="uP" data-fmt="num" data-source="summary" data-field="teamHeld" data-where="token=uP" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="lv" data-token="uP" data-fmt="usd" data-source="summary" data-field="teamHeldUsd" data-where="token=uP">—</span>, <span data-draw="lv" data-token="uP" data-fmt="share" data-source="summary" data-field="teamHeldPctSupply" data-where="token=uP">—</span> of supply · <span data-draw="lv" data-token="uP" data-fmt="delta" data-source="summary" data-field="teamHeldChg24h" data-where="token=uP">—</span> in 24 hours · <span data-draw="lv" data-token="uP" data-fmt="delta" data-source="summary" data-field="teamHeldChg30d" data-where="token=uP">—</span> in 30 days</div>
+      <div class="bt-mini-chart" data-draw="held" data-token="uP" data-group="all" data-c="2" data-label="uP held by PlusX's own wallets since launch in January 2023" data-source="holdings"></div>
+    </div>
+    <div class="bt-mini" id="held-upx" data-embeddable>
+      <div class="bt-mini-head"><b>uPX held by PlusX</b></div>
+      <div class="bt-card-value"><span data-draw="lv" data-token="uPX" data-fmt="num" data-source="summary" data-field="teamHeld" data-where="token=uPX" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="lv" data-token="uPX" data-fmt="usd" data-source="summary" data-field="teamHeldUsd" data-where="token=uPX">—</span>, <span data-draw="lv" data-token="uPX" data-fmt="share" data-source="summary" data-field="teamHeldPctSupply" data-where="token=uPX">—</span> of supply · <span data-draw="lv" data-token="uPX" data-fmt="delta" data-source="summary" data-field="teamHeldChg24h" data-where="token=uPX">—</span> in 24 hours · <span data-draw="lv" data-token="uPX" data-fmt="delta" data-source="summary" data-field="teamHeldChg30d" data-where="token=uPX">—</span> in 30 days</div>
+      <div class="bt-mini-chart" data-draw="held" data-token="uPX" data-group="all" data-c="3" data-label="uPX held by PlusX's own wallets since launch in 2023" data-source="holdings"></div>
+    </div>
+  </div>
+
+  <h3 class="bt-h3" id="plusx-went">Where PlusX's uP and uPX went</h3>
+  <div class="bt-scroll">
+    <table class="bt-table bt-went" data-source="moved">
+      <thead><tr><th>Since launch</th><th><i class="bt-sw" data-c="2"></i>uP</th><th class="bt-muted">of its launch share</th><th><i class="bt-sw" data-c="3"></i>uPX</th><th class="bt-muted">of its launch share</th></tr></thead>
+      <tbody data-draw="went-rows" data-tokens="uP,uPX"></tbody>
+    </table>
+  </div>
+  <details class="bt-more"><summary>Which wallets are counted, and why</summary>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="holders" data-row-key="address,token">
+      <thead><tr>
+        <th data-field="token">Token</th>
+        <th data-field="wallet" class="bt-l">Wallet</th>
+        <th data-field="amount">Holds</th>
+        <th data-field="pct">Of supply</th>
+        <th data-field="chg30d">30 days</th>
+        <th data-field="why" class="bt-l">Why it is here</th>
+      </tr></thead>
+      <tbody data-draw="holder-rows" data-team="PlusX"></tbody>
+    </table>
+  </div>
+  </details>
+  <h3 class="bt-h3" id="plusx-moves">Its uP and uPX moves</h3>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="moves" data-row-key="tx,token,wallet,kind">
+      <thead><tr>
+        <th data-field="date">Date (ET)</th>
+        <th data-field="token" class="bt-l">Token</th>
+        <th data-field="kind" class="bt-l">What</th>
+        <th data-field="amount">Amount</th>
+        <th data-field="pct">Of today's supply</th>
+        <th data-field="with" class="bt-l">For, to or from</th>
+        <th data-field="wallet" class="bt-l">Wallet</th>
+        <th data-field="tx" class="bt-l">Transaction</th>
+      </tr></thead>
+      <tbody data-draw="move-rows" data-team="PlusX" data-min="0.05"></tbody>
+    </table>
+  </div>
+  <p class="bt-note">Shows moves of at least 0.05% of the token's supply, joined per day, back to each token's launch. Moves between its own wallets show from 5%.</p>
+
+  <h2 id="price">Price, indexed to 100 at the start</h2>
+  <div class="bt-legend" data-legend="price">
+    <button class="bt-leg" data-s="0" aria-pressed="false"><i class="bt-sw"></i>PTS</button>
+    <button class="bt-leg" data-s="1" aria-pressed="false"><i class="bt-sw"></i>PCOCK</button>
+    <button class="bt-leg" data-s="2" aria-pressed="false"><i class="bt-sw"></i>uP</button>
+    <button class="bt-leg" data-s="3" aria-pressed="false"><i class="bt-sw"></i>uPX</button>
+    <button class="bt-leg" data-s="4" aria-pressed="false"><i class="bt-sw"></i>PRVX</button>
+    <button class="bt-leg" data-s="5" aria-pressed="false"><i class="bt-sw"></i>9MM</button>
+    <button class="bt-leg" data-s="6" aria-pressed="false"><i class="bt-sw"></i>PLSX</button>
+  </div>
+  <div class="bt-chart" id="price-chart" data-embeddable data-chart="price" data-draw="lines" data-field="priceIndex" data-label="Price of each token, indexed to 100 at the start of the 30 days" data-source="daily"></div>
+  <div class="bt-mini bt-own" id="price-DEX" data-embeddable>
+    <div class="bt-mini-head"><b>DEX</b> price at 8:00 AM Eastern, USD, log scale. It has risen too far since its Dec 10 launch to share the chart above.</div>
+    <div class="bt-mini-chart" data-draw="own-line" data-token="DEX" data-field="priceUsd" data-label="DEX price in USD at 8:00 AM Eastern each day since its launch, log scale" data-source="daily"></div>
+  </div>
+  <div class="bt-mini bt-own" id="price-LEND" data-embeddable>
+    <div class="bt-mini-head"><b>LEND</b> price at 8:00 AM Eastern, USD, log scale, for the same reason. It launched on Nov 28.</div>
+    <div class="bt-mini-chart" data-draw="own-line" data-token="LEND" data-c="2" data-field="priceUsd" data-label="LEND price in USD at 8:00 AM Eastern each day since its launch, log scale" data-source="daily"></div>
+  </div>
+
+  <h2 id="liquidity">Pool liquidity, indexed to 100 at the start</h2>
+  <div class="bt-legend" data-legend="liquidity">
+    <button class="bt-leg" data-s="0" aria-pressed="false"><i class="bt-sw"></i>PTS</button>
+    <button class="bt-leg" data-s="1" aria-pressed="false"><i class="bt-sw"></i>PCOCK</button>
+    <button class="bt-leg" data-s="2" aria-pressed="false"><i class="bt-sw"></i>uP</button>
+    <button class="bt-leg" data-s="3" aria-pressed="false"><i class="bt-sw"></i>uPX</button>
+    <button class="bt-leg" data-s="4" aria-pressed="false"><i class="bt-sw"></i>PRVX</button>
+    <button class="bt-leg" data-s="5" aria-pressed="false"><i class="bt-sw"></i>9MM</button>
+    <button class="bt-leg" data-s="6" aria-pressed="false"><i class="bt-sw"></i>PLSX</button>
+  </div>
+  <div class="bt-chart" id="liquidity-chart" data-embeddable data-chart="liquidity" data-draw="lines" data-field="liquidityIndex" data-label="Pool liquidity of each token in USD, indexed to 100 at the start of the 30 days" data-source="daily"></div>
+  <div class="bt-mini bt-own" id="liquidity-DEX" data-embeddable>
+    <div class="bt-mini-head"><b>DEX</b> pool liquidity at 8:00 AM Eastern, USD, log scale.</div>
+    <div class="bt-mini-chart" data-draw="own-line" data-token="DEX" data-field="liquidityUsd" data-label="DEX pool liquidity in USD at 8:00 AM Eastern each day since its launch, log scale" data-source="daily"></div>
+  </div>
+  <div class="bt-mini bt-own" id="liquidity-LEND" data-embeddable>
+    <div class="bt-mini-head"><b>LEND</b> pool liquidity at 8:00 AM Eastern, USD, log scale.</div>
+    <div class="bt-mini-chart" data-draw="own-line" data-token="LEND" data-c="2" data-field="liquidityUsd" data-label="LEND pool liquidity in USD at 8:00 AM Eastern each day since its launch, log scale" data-source="daily"></div>
+  </div>
+
+  <h2 id="comparison">Today's comparison</h2>
+  <div class="bt-analysis" data-draw="analysis" data-source="analysis"></div>
+
+  <h2 id="alerts">Alerts in this update</h2>
+  <ul class="bt-alerts" data-draw="alerts" data-source="alerts"></ul>
+  <p class="bt-note" id="alerts-none" hidden>No alert conditions in this window.</p>
+
+  <h2 id="stash">0x900D…: collected, never burned</h2>
+  <p class="bt-lede">The address said to buy and burn uP and uPX holds <b data-draw="st-usd" data-source="stashSummary" data-field="holdingsUsd" data-row="0" class="dash-skeleton">—</b> in <b data-draw="st-n" data-source="stashSummary" data-field="tokensHeld" data-row="0">—</b> tokens. It has sent out <b data-draw="st-out" data-source="stashSummary" data-field="outflowsEver" data-row="0">—</b> transfers since it was created, and received <b data-draw="st-in24" data-source="stashSummary" data-field="inflows24h" data-row="0">—</b> in the last 24 hours.</p>
+  <ul class="bt-facts">
+    <li>It collects a share of a fee splitter (0xb9e2…) that also pays seven other addresses.</li>
+    <li>It has never sent a token or been called since it was created on 2025-08-12.</li>
+    <li>Its manager wallet (0x07B2…) can withdraw or transfer what it holds; nothing in it is burned.</li>
+  </ul>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="stash" data-row-key="address">
+      <thead><tr>
+        <th data-field="symbol">Token</th>
+        <th data-field="amount">Amount</th>
+        <th data-field="usd">Value</th>
+        <th data-field="priceSource" class="bt-l">Priced from</th>
+        <th data-field="address" class="bt-l">Contract</th>
+      </tr></thead>
+      <tbody data-draw="stash-rows"></tbody>
+    </table>
+  </div>
+  <p class="bt-note">Shows the 15 largest holdings by value. Tokens without a PulseX WPLS pair holding at least $100 of WPLS are left unpriced.</p>
+
+  <h2 id="burns">Burns in the last 7 days</h2>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="burns" data-row-key="tx">
+      <thead><tr>
+        <th data-field="time">Time (ET)</th>
+        <th data-field="token" class="bt-l">Token</th>
+        <th data-field="amount">Amount</th>
+        <th data-field="usd">Value</th>
+        <th data-field="kind" class="bt-l">Kind</th>
+        <th data-field="fromLabel" class="bt-l">Burned by</th>
+        <th data-field="tx" class="bt-l">Transaction</th>
+      </tr></thead>
+      <tbody data-draw="burn-rows"></tbody>
+    </table>
+  </div>
+  <p class="bt-note">Showing the newest <span data-draw="burns-shown">—</span> of <span data-draw="burns-total">—</span> burns. Links open the PulseChain explorer.</p>
+
+  <h2 id="mechanisms">How each token burns</h2>
+  <div class="bt-scroll">
+    <table class="bt-table" data-source="mechanisms" data-row-key="token">
+      <thead><tr>
+        <th data-field="token">Token</th>
+        <th data-field="ownBurners" class="bt-l">Own buy-and-burn</th>
+        <th data-field="mechanism" class="bt-l">What the chain shows</th>
+      </tr></thead>
+      <tbody data-draw="mech-rows"></tbody>
+    </table>
+  </div>
+
+  <details class="bt-details" id="method">
+    <summary>How the numbers are measured</summary>
+    <ul>
+      <li>Each window runs 24 hours, from 8:00 AM to 8:00 AM US Eastern, and covers the PulseChain blocks between those times.</li>
+      <li>A burn is a token transfer to 0x0 (the token's burn()), 0x…dEaD or 0x…0369.</li>
+      <li>A burn's value is its amount times the token's pool price at that block. DEX's and LEND's launch-day burns came before their pools, so they count at what the launch fee paid for them.</li>
+      <li>PLS paid is the WPLS a project's own burner paid in its burn transactions, valued in USD at the window's average PLS price.</li>
+      <li>Supply left is total supply minus the 0x…dEaD and 0x…0369 balances; market cap is price times supply left.</li>
+      <li>Price comes from each token's deepest pool against WPLS or a bridged stablecoin, and DEX's from its deepest pool, which is against PCOCK; PLS in USD from the PulseX v1 WPLS pairs with bridged USDC, DAI and USDT, which count as $1.</li>
+      <li>Liquidity adds the token's pools against WPLS, bridged USDC/DAI/USDT and PLSX on PulseX v1/v2, 9mm v2/v3 and LibertySwap holding at least $25. DEX's pools against PCOCK count too, since most of its liquidity is there. Pools against other tokens are left out.</li>
+      <li>LibertySwap's buys are the swaps its two fee wallets made, including the limit, DCA and TWAP orders that others submit for them, and the swaps its burn contract made before burning; its launch contracts' launch-day burns count as bought with the launch fee. The explorer lists the transactions the wallets sent, and a day counts only when that list matches the wallets' own transaction counts on the chain.</li>
+      <li>The PCOCK reserve is what the two fee wallets hold at 8:00 AM Eastern. It also grows by the PCOCK fees that pools pay them directly.</li>
+      <li>What LibertySwap and PlusX hold is the balance of the wallets listed under "Which wallets are counted", read on the chain at 8:00 AM Eastern. Where it went comes from every transfer of those wallets since launch; for each wallet the transfers add up to its balance. Tokens inside their reward and liquidity contracts are not counted as held.</li>
+      <li>Holder counts come from the PulseChain explorer; every other figure is read from the chain.</li>
+      <li>The written comparison is produced each morning by Claude from these numbers.</li>
+    </ul>
+  </details>
+</div>
+
+
+</div>
+<noscript>This page draws its numbers with JavaScript. The numbers themselves are in <a href="data.json">data.json</a>.</noscript>
+</body>
+</html>
