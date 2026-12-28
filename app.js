@@ -402,22 +402,142 @@ dash.draw('liberty-days', (el) => btLibertyDays(el, 'usd'));
 // PlusX's buy-and-burn per day since it began: uP at the bottom, uPX on top.
 const BT_PLUSX = [{t: 'uP', c: 2}, {t: 'uPX', c: 3}];
 const btRange = () => dash.params().plusxDays || 'all';
+
+// Daily rows carry the date of the 8 AM Eastern close. Use actual instants, including across DST.
+const btHour = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23'});
+function btClose(day) {
+  const noon = +day + 12 * 36e5;
+  return noon + (8 - Number(btHour.format(noon))) * 36e5;
+}
+
+function btTotals(el, parts, range) {
+  const s = dash.data('plusxDays'), run = dash.data('run');
+  if (!btChartState(el, s.status === 'ok' ? run : s, 'bt-mini-chart bt-tall')) return;
+  const rows = s.data.filter((r) => parts.some((p) => p.t === r.token));
+  if (!run.data.length || !parts.every((p) => rows.some((r) => r.token === p.t))) { el.textContent = 'No data yet.'; return; }
+  const last = Date.parse(run.data[0].windowEndUtc), day = +d3.utcDay.floor(last), DAY = 864e5;
+  const first = d3.min(rows, (r) => Date.parse(r.date)) - DAY;
+  const launch = d3.max(parts, (p) => p.launch);
+  const start = range === 'launch' ? launch : btClose(range === 'all' ? first : day - Number(range) * DAY);
+  const open = rows.filter((r) => r.to);
+  // Quiet days carry totals forward. An unread day ends all four lines at the preceding close.
+  const gap = rows.find((r) => !r.to && (r.spentUsd == null || r.burnedUsd == null) && btClose(Date.parse(r.date)) > start);
+  const missing = gap && `Missing ${btFmt.day(gap.date)}, ${gap.date.slice(0, 4)}`;
+  const current = parts.every((p) => open.some((r) => r.token === p.t && r.to === open[0].to));
+  const to = gap ? btClose(Date.parse(gap.date) - DAY) : current ? Date.parse(open[0].to) : last;
+  if (!(start < to)) { el.textContent = missing || 'No data yet.'; return; }
+  const cells = new Map(rows.map((r) => [r.date + r.token, r]));
+  const points = [{at: start}];
+  for (const d of d3.utcDay.range(d3.utcDay.floor(start), day + DAY)) {
+    const at = btClose(d);
+    if (at > to) break;
+    if (launch > points[points.length - 1].at && launch < at) points.push({at: launch});
+    if (at > start) points.push({at, date: d.toISOString().slice(0, 10)});
+  }
+  if (to > last) points.push({at: to, date: open[0].date});
+  const series = parts.flatMap((p) => [
+    {...p, field: 'spentUsd', name: p.t + ' bought'},
+    {...p, field: 'burnedUsd', name: p.t + ' burned', dashed: true},
+  ]);
+  for (const line of series) {
+    let sum = 0;
+    line.values = points.map((p) => {
+      const r = cells.get(p.date + line.t);
+      if (r) sum += r[line.field];
+      return {at: p.at, sum};
+    });
+    line.total = sum;
+  }
+
+  const time = (at) => new Date(at).toLocaleString('en-US', {timeZone: 'America/New_York', month: 'short', day: 'numeric',
+    year: 'numeric', hour: 'numeric', minute: '2-digit'}) + ' ET';
+  const item = (line, amount, detail = false) => {
+    const row = document.createElement('div'), sw = document.createElement('i');
+    row.className = 'bt-sum';
+    sw.style.borderColor = btColor(line.c);
+    if (line.dashed) sw.style.borderTopStyle = 'dashed';
+    const value = amount < 100 ? btFmt.usd(amount) : detail ? d3.format('$,.2f')(amount) : '$' + btFmt.int(amount);
+    row.append(sw, line.name, btBold(value));
+    return row;
+  };
+  const box = d3.select(el);
+  const note = box.append('div').attr('class', 'bt-card-note');
+  note.text('Running totals through ' + time(to) + (gap ? '. ' : to === last ? ' (last close)' : ''));
+  if (gap) note.append('span').style('white-space', 'nowrap').text(missing + '.');
+  const key = box.append('div').attr('class', 'bt-sums').node();
+  for (const line of series) key.append(item(line, line.total));
+
+  const W = Math.max(240, el.clientWidth), H = 220, bottom = H - 30;
+  const plot = box.append('div').style('position', 'relative');
+  const svg = plot.append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.label);
+  const y = d3.scaleLinear().domain([0, d3.max(series, (l) => l.total) || 1]).nice(4).range([bottom, 10]);
+  const tick = (v) => v >= 1e3 ? '$' + v / 1e3 + 'K' : '$' + v;
+  const axis = svg.append('g').attr('class', 'bt-axis').call(d3.axisLeft(y).ticks(4).tickFormat(tick).tickSize(0).tickPadding(8));
+  axis.select('.domain').remove();
+  const left = Math.ceil(axis.node().getBBox().width) + 16, right = W - 6;
+  axis.attr('transform', `translate(${left},0)`);
+  const x = d3.scaleUtc().domain([start, to]).range([left, right]);
+  svg.append('g').attr('class', 'bt-grid').selectAll('line').data(y.ticks(4)).join('line')
+    .attr('x1', left).attr('x2', right).attr('y1', (v) => y(v)).attr('y2', (v) => y(v));
+  const room = Math.max(2, Math.floor((right - left) / 75)), months = to - start > DAY * 120;
+  const ticks = points.filter((p) => p.date && p.at <= last && (!months || p.date.endsWith('-01')));
+  const every = Math.max(1, Math.ceil(ticks.length / room));
+  const marks = ticks.filter((p, i) => i % every === 0 && x(p.at) < W - 34).map((p) => p.at);
+  svg.append('g').attr('class', 'bt-axis').attr('transform', `translate(0,${bottom})`)
+    .call(d3.axisBottom(x).tickValues(marks).tickFormat(d3.utcFormat(months ? '%b %Y' : '%b %-d')).tickSize(4).tickPadding(9))
+    .select('.domain').remove();
+  const path = d3.line().x((p) => x(p.at)).y((p) => y(p.sum));
+  for (const line of series) {
+    const values = line.launch ? line.values.filter((p) => p.at >= line.launch) : line.values;
+    if (!values.length) continue;
+    const stroke = svg.append('path').attr('d', path(values)).attr('fill', 'none').attr('stroke', btColor(line.c)).attr('stroke-width', 2);
+    // Keep the final dash visible even when the two totals separate only at the last reading.
+    if (line.dashed) stroke.attr('stroke-dasharray', '6 4').attr('stroke-dashoffset', 6 - stroke.node().getTotalLength() % 10);
+  }
+  const guide = svg.append('line').attr('class', 'bt-ref').attr('y1', 10).attr('y2', bottom).style('opacity', 0);
+  const tip = btTip(plot.node()), nearest = d3.bisector((p) => p.at).center;
+  svg.append('rect').attr('width', W).attr('height', H).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [mx] = d3.pointer(ev);
+      const i = nearest(points, +x.invert(mx)), at = points[i].at;
+      guide.attr('x1', x(at)).attr('x2', x(at)).style('opacity', 1);
+      const head = document.createElement('div'); head.className = 'bt-tip-head'; head.textContent = time(at);
+      tip.replaceChildren(head, ...series.map((line) => item(line, line.values[i].sum, true)));
+      for (const p of parts) if (at < p.launch) tip.append('Before ' + p.t + ' launched');
+      tip.hidden = false;
+      const side = mx + tip.offsetWidth + 12 > W ? mx - tip.offsetWidth - 24 : mx;
+      btPlaceTip(plot.node(), tip, Math.max(left - 4, side), 90);
+    })
+    .on('pointerleave', () => { tip.hidden = true; guide.style('opacity', 0); });
+}
+
+dash.draw('liberty-lines', (el) => {
+  const s = dash.data('summary');
+  if (!btChartState(el, s, 'bt-mini-chart bt-tall')) return;
+  const [pcock, dex] = BT_LIBERTY, launch = Date.parse(btPick('token', dex.t, 'launchedAt')(s.data));
+  if (!launch) { el.textContent = 'No data yet.'; return; }
+  btTotals(el, [{...dex, launch}, pcock], dash.params().libertyDays || 'launch');
+});
+dash.draw('plusx-lines', (el) => btTotals(el, BT_PLUSX, btRange()));
+
 dash.draw('plusx-days', (el) => {
   const s = dash.data('plusxDays');
   if (!btChartState(el, s, 'bt-mini-chart bt-tall')) return;
   const {kind, field} = el.dataset;
-  if (!s.data.length) { el.textContent = 'No data yet.'; return; }
-  const cells = new Map(s.data.map((r) => [r.date + r.token, r]));
-  const run = dash.data('run'), from = d3.min(s.data, (r) => r.date);
+  const rows = s.data.filter((r) => !r.to && BT_PLUSX.some((p) => p.t === r.token));
+  if (!rows.length) { el.textContent = 'No data yet.'; return; }
+  const cells = new Map(rows.map((r) => [r.date + r.token, r]));
+  const run = dash.data('run'), from = d3.min(rows, (r) => r.date);
   // To the newest day, so days since the last buy show as blank.
-  const to = run.status === 'ok' && run.data[0] ? run.data[0].windowEnd.slice(0, 10) : d3.max(s.data, (r) => r.date);
+  const to = run.status === 'ok' && run.data[0] ? run.data[0].windowEnd.slice(0, 10) : d3.max(rows, (r) => r.date);
   let dates = d3.utcDay.range(new Date(from + 'T00:00:00Z'), new Date(+new Date(to + 'T00:00:00Z') + 864e5)).map((t) => t.toISOString().slice(0, 10));
   if (btRange() !== 'all') dates = dates.slice(-Number(btRange()));
   const cell = (d, t) => cells.get(d + t) || {};
+  const unread = (d) => BT_PLUSX.some(({t}) => cell(d, t)[field] === null);
   const total = (d) => d3.sum(BT_PLUSX, ({t}) => cell(d, t)[field] || 0);
   const highest = d3.max(dates, total) || 0;
   const empty = field === 'burnedUsd' ? 'No recorded burn value' : 'No measured purchases';
-  if (!highest) { el.textContent = empty; return; }
+  if (!highest) { el.textContent = dates.some(unread) ? 'Not read in full yet' : empty; return; }
   // A few days dwarf the rest: the scale then stops above 98 days in 100, and the taller ones are named below.
   const usual = 1.25 * d3.quantile(dates.map(total).filter((v) => v > 0).sort(d3.ascending), 0.98);
   const max = kind === 'usd' && highest > 2.5 * usual ? d3.scaleLinear().domain([0, usual]).nice(4).domain()[1] : highest;
@@ -427,6 +547,7 @@ dash.draw('plusx-days', (el) => {
     dates, parts: BT_PLUSX, kind, max, over,
     value: (d, t) => (kind === 'share' ? (total(d) ? (cell(d, t)[field] || 0) / total(d) * 100 : 0) : cell(d, t)[field]),
     lines: (d) => {
+      if (unread(d)) return [['', 'Not read in full yet']];
       if (!total(d)) return [['', empty]];
       const out = BT_PLUSX.map(({t, c}) => {
         const r = cell(d, t), usd = r[field] || 0;
@@ -446,10 +567,13 @@ dash.draw('plusx-days', (el) => {
     el.append(note);
   }
 });
-document.querySelectorAll('#plusx-range button').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('#plusx-range button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  dash.setParams({plusxDays: b.dataset.range});
-}));
+for (const [id, param] of [['liberty-range', 'libertyDays'], ['plusx-range', 'plusxDays']]) {
+  const buttons = document.querySelectorAll('#' + id + ' button');
+  buttons.forEach((b) => b.addEventListener('click', () => {
+    buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    dash.setParams({[param]: b.dataset.range});
+  }));
+}
 
 // PCOCK the two fee wallets hold at each 8 AM.
 dash.draw('reserve', (el) => {
