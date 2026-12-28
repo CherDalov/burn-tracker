@@ -124,8 +124,10 @@ btText('st-usd', 'stashSummary', (d) => d[0] && d[0].holdingsUsd, btFmt.usd);
 btText('st-n', 'stashSummary', (d) => d[0] && d[0].tokensHeld, btFmt.int);
 btText('st-out', 'stashSummary', (d) => d[0] && d[0].outflowsEver, btFmt.int);
 btText('st-in24', 'stashSummary', (d) => d[0] && d[0].inflows24h, btFmt.int);
-btText('burns-total', 'burns', (d) => d.length, btFmt.int);
-btText('burns-shown', 'burns', (d) => Math.min(d.length, 60), btFmt.int);
+const btBigBurn = (r) => r.usd >= 0.01;
+const btRecentBurns = (d) => d.filter(btBigBurn).slice(0, 60);
+btText('burns-total', 'burns', (d) => d.filter(btBigBurn).length, btFmt.int);
+btText('burns-shown', 'burns', (d) => btRecentBurns(d).length, btFmt.int);
 
 // Which takeaway sentence shows: a leader with burns, or none at all.
 dash.draw('lede-switch', () => {
@@ -207,13 +209,14 @@ dash.draw('stash-rows', (tbody) => {
 dash.draw('burn-rows', (tbody) => {
   const s = dash.data('burns');
   if (!btTableState(tbody, s, 7, 'the burns')) return;
-  if (!s.data.length) {
+  const rows = btRecentBurns(s.data);
+  if (!rows.length) {
     const tr = document.createElement('tr');
-    btCell(tr, 'No burns in the last 7 days.', 'bt-l bt-muted').colSpan = 7;
+    btCell(tr, 'No burns worth at least one cent in the last 7 days.', 'bt-l bt-muted').colSpan = 7;
     tbody.append(tr);
     return;
   }
-  for (const r of s.data.slice(0, 60)) {
+  for (const r of rows) {
     const tr = document.createElement('tr');
     tr.dataset.key = r.tx;
     btCell(tr, btFmt.et(r.time));
@@ -413,7 +416,8 @@ dash.draw('plusx-days', (el) => {
   const cell = (d, t) => cells.get(d + t) || {};
   const total = (d) => d3.sum(BT_PLUSX, ({t}) => cell(d, t)[field] || 0);
   const highest = d3.max(dates, total) || 0;
-  if (!highest) { el.textContent = 'Nothing in these days.'; return; }
+  const empty = field === 'burnedUsd' ? 'No recorded burn value' : 'No measured purchases';
+  if (!highest) { el.textContent = empty; return; }
   // A few days dwarf the rest: the scale then stops above 98 days in 100, and the taller ones are named below.
   const usual = 1.25 * d3.quantile(dates.map(total).filter((v) => v > 0).sort(d3.ascending), 0.98);
   const max = kind === 'usd' && highest > 2.5 * usual ? d3.scaleLinear().domain([0, usual]).nice(4).domain()[1] : highest;
@@ -423,7 +427,7 @@ dash.draw('plusx-days', (el) => {
     dates, parts: BT_PLUSX, kind, max, over,
     value: (d, t) => (kind === 'share' ? (total(d) ? (cell(d, t)[field] || 0) / total(d) * 100 : 0) : cell(d, t)[field]),
     lines: (d) => {
-      if (!total(d)) return [['', field === 'burnedUsd' ? 'Nothing burned' : 'Nothing bought']];
+      if (!total(d)) return [['', empty]];
       const out = BT_PLUSX.map(({t, c}) => {
         const r = cell(d, t), usd = r[field] || 0;
         if (kind === 'share') return ['', btSwatch(c), btBold(btFmt.share(usd / total(d) * 100)), ` ${t} (${btFmt.usd(usd)})`];
@@ -503,7 +507,7 @@ const btBigMove = ({team, min}) => (r) => r.team === team && r.pct >= (r.kind ==
 dash.draw('row-count', (el) => {
   const s = dash.data(el.dataset.of);
   if (s.status !== 'ok') { el.textContent = '—'; return; }
-  const keep = {libertyBuys: btBigBuy, moves: btBigMove(el.dataset)}[el.dataset.of];
+  const keep = {burns: btBigBurn, libertyBuys: btBigBuy, moves: btBigMove(el.dataset)}[el.dataset.of];
   el.textContent = btFmt.int(keep ? s.data.filter(keep).length : s.data.length);
 });
 

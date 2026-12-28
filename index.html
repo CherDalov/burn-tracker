@@ -198,7 +198,7 @@
       <tbody data-draw="t30"></tbody>
     </table>
   </div>
-  <p class="bt-note">PLS paid is what the project's own buy-and-burn spent; for PLSX it includes the cut paid to PulseX's dev address, and DEX's pays in PCOCK, shown at its value in PLS, and LEND's in PLS. Both paid amounts show a dash for PTS because Piteas uses a different wallet to buy it in separate transactions. Of market cap divides 30 days of burns by today's market cap. Burned since launch is the share of all supply ever minted that has been burned. Holder counts start on the day the tracker added the token.</p>
+  <p class="bt-note">PLS paid measures spending by the project's own buy-and-burn. For uP and uPX, both paid columns still cover only the earlier contracts. For PLSX the amount includes the cut paid to PulseX's dev address, and DEX's pays in PCOCK, shown at its value in PLS, and LEND's in PLS. Both paid amounts show a dash for PTS because Piteas uses a different wallet to buy it in separate transactions. Of market cap divides 30 days of burns by today's market cap. Burned since launch is the share of all supply ever minted that has been burned. Holder counts start on the day the tracker added the token.</p>
   <p class="bt-note bt-s-new" data-token="DEX" hidden>DEX launched on Dec 10, so its burns count from then and its 30-day changes stay blank until Jan 10.</p>
   <p class="bt-note bt-s-new" data-token="LEND" hidden>LEND launched on Nov 28, so its burns count from then and its 30-day changes stay blank until Dec 28.</p>
 
@@ -348,11 +348,11 @@
   <h2 id="plusx">PlusX: what it buys, burns and holds of uP and uPX</h2>
   <p class="bt-note">PlusX is the team behind uP and uPX. At launch its own wallets got <span data-draw="went-val" data-token="uP" data-kind="launch" data-fmt="num" data-source="moved" data-field="amount" data-where="token=uP&amp;kind=launch">—</span> uP (<span data-draw="went-val" data-token="uP" data-kind="launch" data-fmt="share" data-source="moved" data-field="pctMinted" data-where="token=uP&amp;kind=launch">—</span> of all uP) and <span data-draw="went-val" data-token="uPX" data-kind="launch" data-fmt="num" data-source="moved" data-field="amount" data-where="token=uPX&amp;kind=launch">—</span> uPX (<span data-draw="went-val" data-token="uPX" data-kind="launch" data-fmt="share" data-source="moved" data-field="pctMinted" data-where="token=uPX&amp;kind=launch">—</span> of all uPX). </p>
   <h3 class="bt-h3" id="plusx-days">Bought and burned per day</h3>
-  <p class="bt-note">Every buy and burn on record. The first buy was on Dec 30, 2023. PlusX's contracts burn what they buy in the same transaction. They paid with Liquid Loans money (USDL and LOAN) at first, then from November 2024 mostly with PLS from its validators, until that stopped on Dec 3, 2026. The burned chart also counts tokens that were burned without being bought.</p>
+  <p class="bt-note">PlusX began buying back tokens with USDL and LOAN on Dec 30, 2023. From November 2024 until the buy-and-burn stopped on Dec 3, 2026, it paid mostly with PLS from its validators. On the afternoon of Dec 27, 2026, PlusX resumed burning uP and uPX using tokens from 0x900D. Those burns fall in the window ending at 8 AM ET on Dec 28, 2026. The burned chart also counts tokens that were burned without being bought. The buying charts don't yet include what the new contract spends.</p>
   <div class="bt-range" id="plusx-range" role="group" aria-label="Days shown"><button type="button" class="bt-btn" data-range="30" aria-pressed="false">30 days</button><button type="button" class="bt-btn" data-range="90" aria-pressed="false">90 days</button><button type="button" class="bt-btn" data-range="365" aria-pressed="false">1 year</button><button type="button" class="bt-btn" data-range="all" aria-pressed="true">All</button></div>
   <div class="bt-rows">
     <div class="bt-mini" id="plusx-share" data-embeddable>
-      <div class="bt-mini-head"><b>Split per day</b>: each token's share of what PlusX spent that day. Days without a buy are blank.</div>
+      <div class="bt-mini-head"><b>Split per day</b>: each token's share of measured spending. Days without a measured buy are blank.</div>
       <div class="bt-key"><span class="bt-key-item"><i class="bt-sw" data-c="2"></i>uP</span><span class="bt-key-item"><i class="bt-sw" data-c="3"></i>uPX</span></div>
       <div class="bt-mini-chart bt-tall" data-draw="plusx-days" data-kind="share" data-field="spentUsd" data-label="Share of uP and uPX in what PlusX spent on buying them back, per day" data-source="plusxDays run"></div>
     </div>
@@ -474,12 +474,14 @@
   <ul class="bt-alerts" data-draw="alerts" data-source="alerts"></ul>
   <p class="bt-note" id="alerts-none" hidden>No alert conditions in this window.</p>
 
-  <h2 id="stash">0x900D…: collected, never burned</h2>
-  <p class="bt-lede">The address said to buy and burn uP and uPX holds <b data-draw="st-usd" data-source="stashSummary" data-field="holdingsUsd" data-row="0" class="dash-skeleton">—</b> in <b data-draw="st-n" data-source="stashSummary" data-field="tokensHeld" data-row="0">—</b> tokens. It has sent out <b data-draw="st-out" data-source="stashSummary" data-field="outflowsEver" data-row="0">—</b> transfers since it was created, and received <b data-draw="st-in24" data-source="stashSummary" data-field="inflows24h" data-row="0">—</b> in the last 24 hours.</p>
+  <h2 id="stash">How 0x900D… funds uP and uPX burns</h2>
+  <p class="bt-lede">At the latest check, the tokens with prices were worth <b data-draw="st-usd" data-source="stashSummary" data-field="holdingsUsd" data-row="0" class="dash-skeleton">—</b>. The address held <b data-draw="st-n" data-source="stashSummary" data-field="tokensHeld" data-row="0">—</b> different tokens in all. It had made <b data-draw="st-out" data-source="stashSummary" data-field="outflowsEver" data-row="0">—</b> transfers since creation and received <b data-draw="st-in24" data-source="stashSummary" data-field="inflows24h" data-row="0">—</b> in the 24 hours to 8 AM ET.</p>
   <ul class="bt-facts">
-    <li>It collects a share of a fee splitter (0xb9e2…) that also pays seven other addresses.</li>
-    <li>It has never sent a token or been called since it was created on 2025-08-12.</li>
-    <li>Its manager wallet (0x07B2…) can withdraw or transfer what it holds; nothing in it is burned.</li>
+    <li>Since Aug 12, 2025, it has collected tokens from a fee splitter (0xb9e2…) that also pays seven other addresses.</li>
+    <li>PlusX's new burn contract (0x3385…) was created by the wallet that set up PlusX's validators.</li>
+    <li>On Dec 27, 2026, the manager of 0x900D… (0x07B2…) gave that contract access. That afternoon 0x900D… sent tokens for the first time.</li>
+    <li>The contract first burned uP and uPX that 0x900D… already held. It then burned more of both bought with DAI, USDC and WETH from the same address.</li>
+    <li>Only wallets on the new contract's list can run it. The manager can still withdraw or transfer what 0x900D… holds.</li>
   </ul>
   <details class="bt-fold">
   <summary><h3 class="bt-h3" id="stash-list">What it holds</h3><span class="bt-count">15 largest of <span data-draw="row-count" data-of="stash">—</span></span></summary>
@@ -514,7 +516,7 @@
       <tbody data-draw="burn-rows"></tbody>
     </table>
   </div>
-  <p class="bt-note">Showing the newest <span data-draw="burns-shown">—</span> of <span data-draw="burns-total">—</span> burns. Links open the PulseChain explorer.</p>
+  <p class="bt-note">Showing <span data-draw="burns-shown">—</span> of <span data-draw="burns-total">—</span> burns worth at least one cent, newest first. The totals in the tables above count smaller burns too. Links open the PulseChain explorer.</p>
   </details>
 
   <details class="bt-fold">
