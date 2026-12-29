@@ -35,7 +35,8 @@ const btFmt = {
   pct(v) {
     if (v == null || !isFinite(v)) return '—';
     const a = Math.abs(v);
-    const s = a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2);
+    const s = a >= 1000 ? v.toLocaleString('en-US', {maximumFractionDigits: 0})
+      : a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2);
     return (v > 0 ? '+' : '') + s + '%';
   },
   share(v) {
@@ -608,7 +609,7 @@ dash.draw('reserve', (el) => {
 
 // Which rows the folded lists show, and how many there are for their headings.
 const btBigBuy = (r) => r.usd >= 1;
-const btBigMove = ({team, min}) => (r) => r.team === team && r.pct >= (r.kind === 'own' ? 5 : Number(min));
+const btBigMove = ({team, min}) => (r) => r.team === team && r.pct >= (r.kind === 'own' ? 2 : Number(min));
 dash.draw('row-count', (el) => {
   const s = dash.data(el.dataset.of);
   if (s.status !== 'ok') { el.textContent = '—'; return; }
