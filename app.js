@@ -642,8 +642,10 @@ dash.draw('held', (el) => {
   const DAY = 864e5, years = last.t - first.t > 400 * DAY;
   const x = d3.scaleUtc().domain([first.t, Math.max(+last.t, +first.t + DAY)]).range([left + 6, W - 8]);
   const room = Math.max(2, Math.floor((W - left) / 80));
+  let marks = x.ticks(room).filter((t) => x(t) > left + 20 && x(t) < W - (years ? 30 : 20));
+  if (years && marks.some((t, i) => i && x(t) - x(marks[i - 1]) < 60)) marks = marks.filter((_, i) => i % 2 === 0);
   svg.append('g').attr('class', 'bt-axis').attr('transform', `translate(0,${H - 24})`)
-    .call(d3.axisBottom(x).tickValues(x.ticks(room).filter((t) => x(t) > left + 20 && x(t) < W - 20)).tickFormat(d3.utcFormat(years ? '%b %Y' : '%b %-d')).tickSize(4));
+    .call(d3.axisBottom(x).tickValues(marks).tickFormat(d3.utcFormat(years ? '%b %Y' : '%b %-d')).tickSize(4));
   const color = btColor(Number(el.dataset.c)), at = (r) => x(r.t), h = (r) => y(r.held);
   // All wallets: a step, as the amount only changes with a move. Fee wallets: straight lines between the daily readings.
   const curve = group === 'all' ? d3.curveStepAfter : d3.curveLinear;
@@ -668,7 +670,7 @@ dash.draw('held', (el) => {
     .on('pointerleave', () => { tip.hidden = true; guide.style('opacity', 0); });
 });
 
-// Where a team's tokens went since launch: one row per kind of move, two tokens side by side.
+// Where a team's tokens went: one row per kind of move, with the tokens side by side.
 dash.draw('went-val', (el) => {
   const s = dash.data('moved');
   if (s.status === 'loading') return;
@@ -678,11 +680,11 @@ dash.draw('went-val', (el) => {
 });
 dash.draw('went-rows', (tbody) => {
   const s = dash.data('moved');
-  if (!btTableState(tbody, s, 5, 'the totals')) return;
   const tokens = tbody.dataset.tokens.split(',');
+  if (!btTableState(tbody, s, 1 + 2 * tokens.length, 'the totals')) return;
   const kinds = [];
   s.data.filter((r) => tokens.includes(r.token)).forEach((r) => { if (!kinds.some((k) => k.kind === r.kind)) kinds.push(r); });
-  const order = ['launch', 'fees', 'bought', 'received', 'sold', 'liquidity', 'rewards', 'wallets', 'shared', 'burned', 'contract', 'held'];
+  const order = ['given', 'launch', 'fees', 'bought', 'received', 'sold', 'liquidity', 'rewards', 'bridge', 'wallets', 'shared', 'burned', 'contract', 'held'];
   kinds.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   for (const k of kinds) {
     const tr = document.createElement('tr');
@@ -700,6 +702,8 @@ dash.draw('went-rows', (tbody) => {
 
 const BT_KINDS = {launch: 'Got at launch', fees: 'Pool fees', bought: 'Bought', received: 'Received', sold: 'Sold', wallets: 'Sent to another wallet', shared: 'Paid out', burned: 'Burned', own: 'Moved between its own wallets'};
 const btKind = (r) => BT_KINDS[r.kind] || {
+  given: r.amount > 0 ? 'Was given' : 'Sent to the donation wallet',
+  bridge: r.amount > 0 ? 'Received over a bridge' : 'Sent over a bridge',
   liquidity: r.amount > 0 ? 'Taken out of liquidity' : 'Put into liquidity',
   rewards: r.amount > 0 ? 'Back from a bonus contract' : 'Put into a bonus or reward contract',
   contract: r.amount > 0 ? 'From a contract' : 'To a contract',

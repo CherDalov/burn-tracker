@@ -91,7 +91,6 @@
   .bt-sums b { grid-column: 2; margin-left: 0; }
 }
 .bt-own .bt-tall { min-height: 220px; }
-#liberty-reserve .bt-card-note { margin-bottom: var(--cds-gap-sm); }
 .bt-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); line-height: 1.45; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bt-tip .bt-tip-head { color: var(--cds-text-secondary); margin-bottom: 2px; }
 .bt-chart text, .bt-mini-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
@@ -226,7 +225,7 @@
   </div>
 
   <h2 id="liberty">LibertySwap: what it buys, burns and holds</h2>
-  <p class="bt-note">The split covers LibertySwap's purchases of its three main tokens. Its two fee wallets sell the pool fees they collect, mostly for PCOCK. On days the fee wallets don't buy, only DEX and LEND can appear in the daily split. Each buy counts at the token's price at that moment, and each share is of what it bought of the three.</p>
+  <p class="bt-note">The split covers LibertySwap's purchases of PCOCK, DEX and LEND. For PCOCK, the buying and burning charts count only the two fee wallets. They sell the pool fees they collect, mostly for PCOCK. On days the fee wallets don't buy, only DEX and LEND can appear in the daily split. Each buy counts at the token's price at that moment, and each share is of what LibertySwap bought of the three.</p>
   <div class="bt-scroll">
     <table class="bt-table" id="liberty-split" data-embeddable>
       <thead><tr>
@@ -248,38 +247,47 @@
   <div class="bt-range" id="liberty-range" role="group" aria-label="Days shown for LibertySwap"><button type="button" class="bt-btn" data-range="launch" aria-pressed="true">Since DEX launched</button><button type="button" class="bt-btn" data-range="all" aria-pressed="false">All</button></div>
   <div class="bt-mini bt-own" id="liberty-lines" data-embeddable>
     <div class="bt-mini-head"><b>DEX vs. PCOCK bought and burned by LibertySwap, USD</b></div>
-    <div class="bt-mini-chart bt-tall" data-draw="liberty-lines" data-label="Running dollar totals of DEX and PCOCK bought and burned by LibertySwap" data-source="plusxDays run summary">—</div>
-    <div class="bt-card-note">Until Oct 20, 2026, LibertySwap burned more PCOCK than it bought. It also burned the PCOCK its pools paid it in fees. Bars use the date of the 8 AM ET close. A paler last bar shows the unfinished day since the latest close.</div>
+    <div class="bt-mini-chart bt-tall" data-draw="liberty-lines" data-label="Running dollar totals of DEX bought and burned by LibertySwap and PCOCK bought and burned by its fee wallets" data-source="plusxDays run summary">—</div>
+    <div class="bt-card-note">Until Oct 20, 2026, LibertySwap's fee wallets burned more PCOCK than they bought. They also burned PCOCK received as pool fees. Bars use the date of the 8 AM ET close. A paler last bar shows the unfinished day since then.</div>
   </div>
 
   <div class="bt-mini bt-own" id="liberty-share" data-embeddable>
     <div class="bt-mini-head"><b>Split per day</b>: each token's share of what LibertySwap bought that day. Days without a buy are blank.</div>
     <div class="bt-key"><span class="bt-key-item"><i class="bt-sw" data-c="1"></i>PCOCK</span><span class="bt-key-item"><i class="bt-sw" data-c="0"></i>DEX</span><span class="bt-key-item"><i class="bt-sw" data-c="2"></i>LEND</span></div>
-    <div class="bt-mini-chart bt-tall" data-draw="liberty-days" data-kind="share" data-field="spentUsd" data-label="Daily shares of PCOCK, DEX and LEND in the dollar value of LibertySwap's purchases" data-source="plusxDays run summary"></div>
+    <div class="bt-mini-chart bt-tall" data-draw="liberty-days" data-kind="share" data-field="spentUsd" data-label="Daily shares of PCOCK, DEX and LEND in LibertySwap's purchases by value, counting only fee wallets for PCOCK" data-source="plusxDays run summary"></div>
   </div>
 
   <div class="bt-mini bt-own" id="liberty-days" data-embeddable>
     <div class="bt-mini-head"><b>Bought per day, USD</b></div>
     <div class="bt-key"><span class="bt-key-item"><i class="bt-sw" data-c="1"></i>PCOCK</span><span class="bt-key-item"><i class="bt-sw" data-c="0"></i>DEX</span><span class="bt-key-item"><i class="bt-sw" data-c="2"></i>LEND</span></div>
-    <div class="bt-mini-chart bt-tall" data-draw="liberty-days" data-kind="usd" data-field="spentUsd" data-label="Daily USD value of PCOCK, DEX and LEND bought by LibertySwap" data-source="plusxDays run summary"></div>
+    <div class="bt-mini-chart bt-tall" data-draw="liberty-days" data-kind="usd" data-field="spentUsd" data-label="Daily USD value of PCOCK, DEX and LEND bought by LibertySwap, counting only fee wallets for PCOCK" data-source="plusxDays run summary"></div>
   </div>
 
   <div class="bt-mini bt-own" id="liberty-burned" data-embeddable>
     <div class="bt-mini-head"><b>Burned per day, USD</b></div>
     <div class="bt-key"><span class="bt-key-item"><i class="bt-sw" data-c="1"></i>PCOCK</span><span class="bt-key-item"><i class="bt-sw" data-c="0"></i>DEX</span><span class="bt-key-item"><i class="bt-sw" data-c="2"></i>LEND</span></div>
-    <div class="bt-mini-chart bt-tall" data-draw="liberty-days" data-kind="usd" data-field="burnedUsd" data-label="Daily USD value of PCOCK, DEX and LEND burned by LibertySwap" data-source="plusxDays run summary"></div>
-    <div class="bt-card-note">The <b>All</b> range shows LibertySwap's PCOCK burns from June 8 to Oct 20, 2026, before DEX launched. LibertySwap can burn more DEX or LEND than it buys in a day because its burn contract also burns tokens it collects as pool fees.</div>
+    <div class="bt-mini-chart bt-tall" data-draw="liberty-days" data-kind="usd" data-field="burnedUsd" data-label="Daily USD value of PCOCK, DEX and LEND burned by LibertySwap, counting only fee wallets for PCOCK" data-source="plusxDays run summary"></div>
+    <div class="bt-card-note">The <b>All</b> range shows the fee wallets' PCOCK burns from June 8 to Oct 20, 2026, before DEX launched. LibertySwap can burn more DEX or LEND than it buys in a day because its burn contract also burns tokens it collects as pool fees.</div>
   </div>
 
-  <div class="bt-mini bt-own" id="liberty-reserve" data-embeddable>
-    <div class="bt-mini-head"><b>PCOCK held by LibertySwap's two fee wallets</b></div>
-    <div class="bt-card-value"><span data-draw="lv" data-token="PCOCK" data-fmt="num" data-source="summary" data-field="libertyReserve" data-where="token=PCOCK" class="dash-skeleton">—</span></div>
-    <div class="bt-card-note"><span data-draw="lv" data-token="PCOCK" data-fmt="usd" data-source="summary" data-field="libertyReserveUsd" data-where="token=PCOCK">—</span>, <span data-draw="lv" data-token="PCOCK" data-fmt="share" data-source="summary" data-field="libertyReservePctSupply" data-where="token=PCOCK">—</span> of supply · <span data-draw="lv" data-token="PCOCK" data-fmt="delta" data-source="summary" data-field="libertyReserveChg24h" data-where="token=PCOCK">—</span> in 24 hours · <span data-draw="lv" data-token="PCOCK" data-fmt="delta" data-source="summary" data-field="libertyReserveChg30d" data-where="token=PCOCK">—</span> in 30 days</div>
-    <div class="bt-mini-chart" data-draw="reserve" data-label="PCOCK held by LibertySwap's two fee wallets at 8:00 AM Eastern each day over the last 30 days" data-source="daily"></div>
+  <h3 class="bt-h3" id="liberty-held">PCOCK, DEX and LEND that LibertySwap holds</h3>
+  <p class="bt-note">LibertySwap's documentation names two treasury wallets, a cold wallet and a warm wallet, separate from its two fee wallets. In August 2025 LibertySwap was given 250M PCOCK, a quarter of all PCOCK ever minted. By December 2026, just over half had gone into liquidity. The treasury chart excludes PCOCK in pools.</p>
+  <div class="bt-rows">
+    <div class="bt-mini" id="held-pcock" data-embeddable>
+      <div class="bt-mini-head"><b>PCOCK held in LibertySwap's treasury</b></div>
+      <div class="bt-card-value"><span data-draw="lv" data-token="PCOCK" data-fmt="num" data-source="summary" data-field="teamHeld" data-where="token=PCOCK" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="lv" data-token="PCOCK" data-fmt="usd" data-source="summary" data-field="teamHeldUsd" data-where="token=PCOCK">—</span>, <span data-draw="lv" data-token="PCOCK" data-fmt="share" data-source="summary" data-field="teamHeldPctSupply" data-where="token=PCOCK">—</span> of supply · <span data-draw="lv" data-token="PCOCK" data-fmt="delta" data-source="summary" data-field="teamHeldChg24h" data-where="token=PCOCK">—</span> in 24 hours · <span data-draw="lv" data-token="PCOCK" data-fmt="delta" data-source="summary" data-field="teamHeldChg7d" data-where="token=PCOCK">—</span> in 7 days</div>
+      <div class="bt-mini-chart" data-draw="held" data-token="PCOCK" data-group="all" data-c="1" data-label="PCOCK in LibertySwap's cold and warm treasury wallets since August 2025, excluding fee wallets and pools" data-source="holdings"></div>
+    </div>
+    <div class="bt-mini" id="liberty-reserve" data-embeddable>
+      <div class="bt-mini-head"><b>PCOCK held by LibertySwap's two fee wallets</b></div>
+      <div class="bt-card-value"><span data-draw="lv" data-token="PCOCK" data-fmt="num" data-source="summary" data-field="libertyReserve" data-where="token=PCOCK" class="dash-skeleton">—</span></div>
+      <div class="bt-card-note"><span data-draw="lv" data-token="PCOCK" data-fmt="usd" data-source="summary" data-field="libertyReserveUsd" data-where="token=PCOCK">—</span>, <span data-draw="lv" data-token="PCOCK" data-fmt="share" data-source="summary" data-field="libertyReservePctSupply" data-where="token=PCOCK">—</span> of supply · <span data-draw="lv" data-token="PCOCK" data-fmt="delta" data-source="summary" data-field="libertyReserveChg24h" data-where="token=PCOCK">—</span> in 24 hours · <span data-draw="lv" data-token="PCOCK" data-fmt="delta" data-source="summary" data-field="libertyReserveChg30d" data-where="token=PCOCK">—</span> in 30 days</div>
+      <div class="bt-mini-chart" data-draw="reserve" data-label="PCOCK held by LibertySwap's two fee wallets at 8:00 AM Eastern each day over the last 30 days" data-source="daily"></div>
+    </div>
   </div>
 
-  <h3 class="bt-h3" id="liberty-held">DEX and LEND that LibertySwap holds</h3>
-  <p class="bt-note">On Dec 28, 2026, the launch wallet split LibertySwap's 600M DEX treasury. It sent 500M to LibertySwap's cold wallet and 78M to its warm wallet. LibertySwap's docs name both. The other 22M went to a new wallet, probably LibertySwap's. The first chart counts all these wallets, so the split left the total unchanged. For each token, most holdings were bought within two minutes of launch. The second chart shows just the two fee wallets from the PCOCK chart. The wallet with almost all the LEND is probably LibertySwap's, though unconfirmed.</p>
+  <p class="bt-note">On Dec 28, 2026, the launch wallet split LibertySwap's 600M DEX treasury among the cold wallet (500M), the warm wallet (78M) and a new wallet (22M), probably LibertySwap's. The DEX chart counts all four wallets, so the split itself left the total unchanged. Most of the initial DEX and LEND holdings were bought within two minutes of each token's launch. The wallet that received almost all the team's LEND is probably LibertySwap's, though unconfirmed.</p>
   <div class="bt-rows">
     <div class="bt-mini" id="held-dex" data-embeddable>
       <div class="bt-mini-head"><b>All DEX held by LibertySwap</b></div>
@@ -307,11 +315,12 @@
     </div>
   </div>
 
-  <h3 class="bt-h3" id="liberty-went">Where LibertySwap's DEX and LEND went</h3>
+  <h3 class="bt-h3" id="liberty-went">Where LibertySwap's PCOCK, DEX and LEND went</h3>
+  <p class="bt-note">For PCOCK, this part counts only the treasury. For DEX and LEND, it also counts the two fee wallets.</p>
   <div class="bt-scroll">
     <table class="bt-table bt-went" data-source="moved">
-      <thead><tr><th>Since launch</th><th><i class="bt-sw" data-c="0"></i>DEX</th><th class="bt-muted">of its launch share</th><th><i class="bt-sw" data-c="2"></i>LEND</th><th class="bt-muted">of its launch share</th></tr></thead>
-      <tbody data-draw="went-rows" data-tokens="DEX,LEND"></tbody>
+      <thead><tr><th>What happened</th><th><i class="bt-sw" data-c="1"></i>PCOCK</th><th class="bt-muted">of what it was given</th><th><i class="bt-sw" data-c="0"></i>DEX</th><th class="bt-muted">of its launch share</th><th><i class="bt-sw" data-c="2"></i>LEND</th><th class="bt-muted">of its launch share</th></tr></thead>
+      <tbody data-draw="went-rows" data-tokens="PCOCK,DEX,LEND"></tbody>
     </table>
   </div>
   <details class="bt-more"><summary>Which wallets are counted, and why</summary>
@@ -330,7 +339,7 @@
   </div>
   </details>
   <details class="bt-fold">
-  <summary><h3 class="bt-h3" id="liberty-moves">Its DEX and LEND moves</h3><span class="bt-count"><span data-draw="row-count" data-of="moves" data-team="LibertySwap" data-min="0.01">—</span> moves</span></summary>
+  <summary><h3 class="bt-h3" id="liberty-moves">Its PCOCK, DEX and LEND moves</h3><span class="bt-count"><span data-draw="row-count" data-of="moves" data-team="LibertySwap" data-min="0.01">—</span> moves</span></summary>
   <div class="bt-scroll">
     <table class="bt-table" data-source="moves" data-row-key="tx,token,wallet,kind">
       <thead><tr>
@@ -346,7 +355,7 @@
       <tbody data-draw="move-rows" data-team="LibertySwap" data-min="0.01"></tbody>
     </table>
   </div>
-  <p class="bt-note">Shows moves of at least 0.01% of the token's supply, joined per day. Moves between its own wallets show from 2%. Pool fees come in with almost every trade, so they are only in the totals.</p>
+  <p class="bt-note">Shows PCOCK, DEX and LEND moves of at least 0.01% of each token's supply, joined per day. Moves between LibertySwap's own wallets show from 2%. DEX and LEND pool fees come in with almost every trade, so they appear only in the totals.</p>
   </details>
 
   <details class="bt-fold">
@@ -365,7 +374,7 @@
       <tbody data-draw="liberty-buy-rows"></tbody>
     </table>
   </div>
-  <p class="bt-note">Shows buys of $1 or more. PLS here can also be WPLS, its wrapped form.</p>
+  <p class="bt-note">Shows buys of $1 or more. For PCOCK this list covers only the two fee wallets. PLS here can also be WPLS, its wrapped form.</p>
   </details>
 
   <h2 id="plusx">PlusX: what it buys, burns and holds of uP and uPX</h2>
@@ -564,15 +573,15 @@
   <details class="bt-details" id="method">
     <summary>How the numbers are measured</summary>
     <ul>
-      <li>Each day covers the PulseChain blocks from 8:00 AM to 8:00 AM US Eastern and is labeled by its closing date. For the unfinished day, the LibertySwap and PlusX charts include blocks up to the latest reading.</li>
+      <li>Each day covers the PulseChain blocks from 8:00 AM to 8:00 AM US Eastern and is labeled by its closing date. For the unfinished day, the LibertySwap and PlusX buying and burning charts include blocks up to the latest reading.</li>
       <li>A burn is a token transfer to 0x0 (the token's burn()), 0x…dEaD or 0x…0369.</li>
       <li>A burn's value is its amount times the token's pool price at that block. DEX's and LEND's launch-day burns came before their pools, so they count at what the launch fee paid for them.</li>
       <li>PLS paid is the WPLS a project's own burner paid in its burn transactions, valued in USD at the window's average PLS price.</li>
       <li>Supply left is total supply minus the 0x…dEaD and 0x…0369 balances; market cap is price times supply left.</li>
       <li>Price comes from each token's deepest pool against WPLS or a bridged stablecoin, and DEX's from its deepest pool, which is against PCOCK; PLS in USD from the PulseX v1 WPLS pairs with bridged USDC, DAI and USDT, which count as $1.</li>
       <li>Liquidity adds the token's pools against WPLS, bridged USDC/DAI/USDT and PLSX on PulseX v1/v2, 9mm v2/v3 and LibertySwap holding at least $25. DEX's pools against PCOCK count too, since most of its liquidity is there. Pools against other tokens are left out.</li>
-      <li>LibertySwap's buys are the swaps its two fee wallets made, including the limit, DCA and TWAP orders that others submit for them, and the swaps its burn contract made before burning; its launch contracts' launch-day burns count as bought with the launch fee. The explorer lists the transactions the wallets sent, and a day counts only when that list matches the wallets' own transaction counts on the chain.</li>
-      <li>The PCOCK reserve is what the two fee wallets hold at 8:00 AM Eastern. It also grows by the PCOCK fees that pools pay them directly.</li>
+      <li>LibertySwap's buying charts and buy list count swaps by its two fee wallets, including the limit, DCA and TWAP orders that others submit for them, and swaps its burn contract made before burning. Its launch contracts' launch-day burns count as bought with the launch fee. The explorer lists the transactions the wallets sent, and a day counts only when that list matches the wallets' own transaction counts on the chain.</li>
+      <li>The PCOCK reserve is what the two fee wallets hold at 8:00 AM Eastern. It also grows by the PCOCK fees that pools pay them directly. The separate treasury chart follows PCOCK in the cold and warm wallets. For the period before daily readings, it shows the balance after each UTC day with a transfer into or out of the treasury.</li>
       <li>PlusX's buys are the tokens its burners or their helper got from pools in transactions that burned some, back to the first purchase in December 2023. Tokens the helper swapped again are excluded, and the dollars spent are reduced in proportion. PLS paid into the selling pool counts at the average of the opening and closing prices (the latest reading for an unfinished day), and USDL and DAI at $1. For other payments, each token bought counts at the average value of one token burned in that window. Burned counts every burn by anyone.</li>
       <li>What LibertySwap and PlusX hold is the balance of the wallets listed under "Which wallets are counted", read on the chain at 8:00 AM Eastern. Where it went comes from every transfer of those wallets since launch; for each wallet the transfers add up to its balance. Tokens inside their reward and liquidity contracts are not counted as held.</li>
       <li>Holder counts come from the PulseChain explorer; every other figure is read from the chain.</li>
